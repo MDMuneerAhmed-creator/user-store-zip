@@ -7,14 +7,22 @@
     "dev": "tsx server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "prelint": "npm run db:generate",
     "lint": "tsc --noEmit",
+    "prebuild": "npm run db:generate",
     "validate:links": "tsx scripts/validate-links.ts",
-    "db:generate": "prisma7 generate",
-    "db:push": "prisma7 db push",
-    "db:migrate": "prisma7 migrate dev",
-    "db:studio": "prisma7 studio",
-    "db:validate": "prisma7 validate",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:generate": "DATABASE_URL=\"${DATABASE_URL:-postgresql://user_store_user:user_store_password@127.0.0.1:5432/user_store_db?schema=public}\" prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status",
+    "db:migrate:test": "node --import tsx scripts/migrate-test-db.ts",
+    "db:studio": "prisma studio",
+    "db:validate": "DATABASE_URL=\"${DATABASE_URL:-postgresql://user_store_user:user_store_password@127.0.0.1:5432/user_store_db?schema=public}\" prisma validate",
+    "db:seed": "USER_STORE_RUN_SEED=1 DATA_SOURCE=postgres node --env-file=.env --import tsx prisma/seed.ts",
+    "test": "npm run test:static",
+    "pretest:static": "npm run db:generate",
+    "test:static": "DATA_SOURCE=static NODE_ENV=test tsx --test tests/*.test.ts",
+    "test:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 node --import tsx scripts/seed-test-db.ts && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/postgres_integration.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -27,11 +35,13 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "pg": "^8.23.1",
-    "prisma": "^8.0.0-rc.43",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "devDependencies": {
-    "@prisma/prisma7": "^7.10.1"
+    "prisma": "^7.10.1"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
   }
 }

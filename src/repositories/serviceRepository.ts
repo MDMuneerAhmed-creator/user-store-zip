@@ -12,7 +12,8 @@ import {
 export const serviceRepository = {
   async getCategories(): Promise<ServiceCategory[]> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.serviceCategory?.findMany === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.serviceCategory?.findMany !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const records = await prisma.serviceCategory.findMany({
           where: { isActive: true },
@@ -26,7 +27,7 @@ export const serviceRepository = {
           is_active: r.isActive,
         }));
       } catch (error) {
-        console.error("[ServiceRepo] Error fetching categories from PostgreSQL, falling back or throwing:", error);
+        console.error("[ServiceRepo] PostgreSQL category query failed");
         throw error;
       }
     }
@@ -35,7 +36,8 @@ export const serviceRepository = {
 
   async getServices(): Promise<Service[]> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.service?.findMany === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.service?.findMany !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const records = await prisma.service.findMany({
           where: { isActive: true },
@@ -67,7 +69,7 @@ export const serviceRepository = {
           is_active: r.isActive,
         }));
       } catch (error) {
-        console.error("[ServiceRepo] Error fetching services from PostgreSQL:", error);
+        console.error("[ServiceRepo] PostgreSQL service query failed");
         throw error;
       }
     }
@@ -76,7 +78,8 @@ export const serviceRepository = {
 
   async getPromotions(): Promise<PromotionCampaign[]> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.promotionCampaign?.findMany === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.promotionCampaign?.findMany !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const records = await prisma.promotionCampaign.findMany({
           where: { isActive: true },
@@ -94,7 +97,7 @@ export const serviceRepository = {
           is_active: r.isActive,
         }));
       } catch (error) {
-        console.error("[ServiceRepo] Error fetching promotions from PostgreSQL:", error);
+        console.error("[ServiceRepo] PostgreSQL promotion query failed");
         throw error;
       }
     }

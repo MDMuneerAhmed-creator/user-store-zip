@@ -231,7 +231,7 @@ export interface UnifiedSearchResults {
   destination: "store" | "services" | "unified" | "empty";
 }
 
-export function runUnifiedSearch(rawQuery: string): UnifiedSearchResults {
+export function runUnifiedSearch(rawQuery: string, productCatalogue: Product[] = productsList, serviceCatalogue: Service[] = servicesList): UnifiedSearchResults {
   const query = normalizeSearchTerm(rawQuery);
   if (!query) {
     return {
@@ -242,13 +242,13 @@ export function runUnifiedSearch(rawQuery: string): UnifiedSearchResults {
     };
   }
 
-  const scoredProducts = productsList
+  const scoredProducts = productCatalogue
     .filter((p) => p.is_active)
     .map((p) => ({ product: p, score: calculateProductScore(p, query) }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score);
 
-  const scoredServices = servicesList
+  const scoredServices = serviceCatalogue
     .filter((s) => s.is_active)
     .map((s) => ({ service: s, score: calculateServiceScore(s, query) }))
     .filter((item) => item.score > 0)

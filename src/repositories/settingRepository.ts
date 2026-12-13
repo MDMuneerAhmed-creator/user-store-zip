@@ -5,7 +5,8 @@ import { VERIFIED_CONTACT_INFO, VerifiedContactConfiguration } from "../data/con
 export const settingRepository = {
   async getContactInfo(): Promise<VerifiedContactConfiguration> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.businessSetting?.findUnique === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.businessSetting?.findUnique !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const setting = await prisma.businessSetting.findUnique({
           where: { settingKey: "contact_info" },
@@ -14,8 +15,10 @@ export const settingRepository = {
           const parsed = JSON.parse(setting.settingValueJson);
           return { ...VERIFIED_CONTACT_INFO, ...parsed };
         }
+        throw new Error("Required contact settings are missing from PostgreSQL");
       } catch (error) {
-        console.error("[SettingRepo] Error fetching business settings from PostgreSQL:", error);
+        console.error("[SettingRepo] PostgreSQL business setting query failed");
+        throw error;
       }
     }
     return VERIFIED_CONTACT_INFO;
