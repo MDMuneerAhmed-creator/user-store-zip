@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F3F4F2"/>
+  <rect x="136" y="82" width="128" height="104" rx="12" fill="#FFFFFF" stroke="#CFCBC0" stroke-width="2"/>
+  <path d="M168 122L200 104L232 122V156L200 174L168 156V122Z" stroke="#64748B" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M168 122L200 140L232 122M200 140V174" stroke="#64748B" stroke-width="2" stroke-linejoin="round"/>
+  <text x="200" y="216" text-anchor="middle" fill="#64748B" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="500">Product image unavailable</text>
+</svg>

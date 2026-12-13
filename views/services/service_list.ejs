@@ -1,0 +1,201 @@
+<%- include('../partials/header', { title: 'Digital Services | User Store', currentPath: '/services/' }) %>
+
+<section class="us-page-header">
+    <div class="us-container">
+        <div id="usPageHeaderSummary">
+            <nav class="us-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <span>Digital Services</span>
+                <% if (selectedCategory) { %>
+                    <span aria-hidden="true">/</span>
+                    <span><%= selectedCategory.name %></span>
+                <% } %>
+            </nav>
+
+            <div class="us-eyebrow">Digital support &amp; assistance</div>
+            <h1 class="us-page-title">
+                <%= selectedCategory ? selectedCategory.name : 'Our Digital Services' %>
+            </h1>
+            <p class="us-page-subtitle">
+                <%= selectedCategory ? selectedCategory.description : 'Explore available CSC government, driving licence & RTO, printing, card, and utility assistance services at User Store.' %>
+            </p>
+        </div>
+
+        <div class="us-filter-bar" data-us-filter-scope="/services/">
+            <div class="us-filter-tabs" id="usFilterTabs" role="navigation" aria-label="Service categories">
+                <a class="us-filter-tab <%= !activeCategoryCode ? 'is-active' : '' %>" href="/services/">All Services</a>
+                <% for (const category of categories) { %>
+                    <a class="us-filter-tab <%= activeCategoryCode === category.code ? 'is-active' : '' %>"
+                       href="/services/?category=<%= category.code %>">
+                        <%= category.name %>
+                    </a>
+                <% } %>
+            </div>
+
+            <div id="usSearchInlineSlot">
+                <% if (searchQuery) { %>
+                    <div class="us-search-inline-info">
+                        <span>Showing results for "<strong><%= searchQuery %></strong>"</span>
+                        <a class="us-text-link" href="/services/<%= activeCategoryCode ? `?category=${activeCategoryCode}` : '' %>">Clear</a>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="us-shop-toolbar" id="usServiceToolbar">
+            <form class="us-shop-search-form" id="usServiceSearchForm" action="/services/" method="get" role="search">
+                <input type="hidden" name="category" id="usServiceSearchCategory" value="<%= activeCategoryCode %>">
+                <div class="us-search-input-wrap">
+                    <svg class="us-search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20L16.2 16.2" stroke-linecap="round" />
+                    </svg>
+                    <label class="us-sr-only" for="usServiceSearchInput">Search digital services</label>
+                    <input class="us-input us-shop-search-input"
+                           id="usServiceSearchInput"
+                           name="q"
+                           type="search"
+                           autocomplete="off"
+                           value="<%= searchQuery %>"
+                           placeholder="<%= selectedCategory ? `Search in ${selectedCategory.name}...` : 'Search digital services by name or keyword...' %>">
+                </div>
+                <button type="submit" class="us-btn us-btn-primary us-btn-sm">Search</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-container" id="usCatalogResults">
+        <% if (activeCategoryCode === 'csc') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated CSC Government Services Hub</strong>
+                    <p>Explore step-by-step procedures, interactive document checklists, official portals, and FAQs for each CSC service.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/csc/">Open CSC Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'rto') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated Driving Licence &amp; RTO Hub</strong>
+                    <p>Explore step-by-step Parivahan, Sarathi &amp; Vahan procedures, mandatory vs conditional checklists, official portals, and FAQs for each RTO service.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/rto/">Open RTO Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'id_cards') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated PAN, Voter &amp; ID Cards Hub</strong>
+                    <p>Explore step-by-step PAN, Voter ID, and Aadhaar/ID assistance procedures, mandatory vs conditional checklists, official portals, and FAQs for each ID service.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/id-cards/">Open ID Cards Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'xerox' || activeCategoryCode === 'printing') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated Xerox &amp; Printing Hub</strong>
+                    <p>Explore high-speed black-and-white and colour printing, photocopying, document scanning, thermal lamination, and spiral binding services.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/printing/">Open Printing Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'cards') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated Online Card &amp; PDF Centre</strong>
+                    <p>Explore assisted downloads for government ID cards, transport documents, digital certificates, and professional PDF conversion and compression tools.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/card-pdf/">Open Card &amp; PDF Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'banking') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated Banking &amp; Utility Help Centre</strong>
+                    <p>Get guided assistance with electricity bill viewing &amp; downloads (APDCL), mobile &amp; DTH recharges, LPG gas cylinder bookings, Jeevan Pramaan digital life certificates, and government insurance &amp; pension schemes.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/banking-utility/">Open Banking &amp; Utility Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'agriculture') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated Agriculture &amp; Farmer Support Hub</strong>
+                    <p>Get assistance with PM-KISAN registrations, e-KYC guidance, PMFBY crop insurance, Assam Jamabandi downloads, Soil Health Cards, and farmer welfare schemes.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/services/agriculture/">Open Agriculture Hub</a>
+            </div>
+        <% } else if (activeCategoryCode === 'tracking') { %>
+            <div class="us-csc-inline-banner">
+                <div>
+                    <strong>Dedicated Application Tracking Hub</strong>
+                    <p>Select your application category to find verified official status portals, required reference details, status explanations, and User Store support.</p>
+                </div>
+                <a class="us-btn us-btn-primary us-btn-sm" href="/track/">Open Application Tracking Hub</a>
+            </div>
+        <% } %>
+
+        <div class="us-service-catalog-grid">
+            <% if (services && services.length > 0) { %>
+                <% for (const service of services) { %>
+                    <article class="us-service-detail-card">
+                        <div class="us-service-detail-meta">
+                            <span class="us-service-detail-cat"><%= service.category.name %></span>
+                            <span aria-hidden="true">·</span>
+                            <span><%= service.processing_mode_display %></span>
+                        </div>
+                        <h2>
+                            <% if (service.detailHref) { %>
+                                <a class="us-service-title-link" href="<%= service.detailHref %>"><%= service.name %></a>
+                            <% } else { %>
+                                <%= service.name %>
+                            <% } %>
+                        </h2>
+                        <p class="us-service-detail-desc">
+                            <%= service.description || 'Contact User Store for guided assistance with this service.' %>
+                        </p>
+
+                        <% if (service.required_documents) { %>
+                            <div class="us-service-docs">
+                                <strong>Typically required documents</strong>
+                                <span><%= service.required_documents %></span>
+                            </div>
+                        <% } %>
+
+                        <div class="us-service-detail-footer">
+                            <div>
+                                <span class="us-fee-label"><%= service.indicative_fee ? 'Indicative fee' : 'Store assistance' %></span>
+                                <span class="us-fee-value <%= service.indicative_fee ? 'us-tabular' : 'us-fee-value-note' %>"><%= formatServicePrice(service) %></span>
+                            </div>
+                            <div class="us-service-card-actions">
+                                <% if (service.detailHref) { %>
+                                    <a class="us-btn us-btn-secondary us-btn-sm" href="<%= service.detailHref %>">View Details</a>
+                                <% } %>
+                                <a class="us-btn us-btn-primary us-btn-sm"
+                                   href="<%= service.detailHref ? cscWhatsappUrl(service.name) : whatsappInquiryUrl(`Hello User Store, I need assistance with: ${service.name}${service.indicative_fee ? ` (Indicative fee ₹${service.indicative_fee})` : ''}`) %>"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    <%= service.detailHref ? 'WhatsApp' : 'Enquire on WhatsApp' %>
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                <% } %>
+            <% } else { %>
+                <div class="us-empty-state">
+                    <h3>No matching services found</h3>
+                    <p>Try clearing your filter or contact User Store directly for custom service assistance.</p>
+                    <div class="us-empty-actions">
+                        <a class="us-btn us-btn-secondary" href="/services/">View All Services</a>
+                        <a class="us-btn us-btn-primary" href="/contact/">Contact User Store</a>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <p class="us-disclaimer">
+            Fees shown are indicative. Final charges and eligibility may depend on the relevant service provider or government portal. Government services are subject to applicable authorization and availability. Never share banking passwords, OTPs, or PINs online. <a href="/contact/">Contact User Store</a> for assistance.
+        </p>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

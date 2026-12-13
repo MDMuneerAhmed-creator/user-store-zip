@@ -1,0 +1,510 @@
+<%
+  const h = typeof hub !== 'undefined' && hub ? hub : {
+    basePath: '/services/csc/',
+    hubTitle: 'CSC Government Services',
+    docHelperCopy: 'Use this checklist to prepare your original documents before visiting User Store. No files or personal data are uploaded on this page.',
+    relatedEyebrow: 'More CSC Services',
+    relatedHeading: 'Related CSC Assistance',
+    allLabel: 'All CSC Services',
+  };
+  const isTrackingHub = h.basePath === '/track/' || service.categoryCode === 'tracking';
+  const checklistEntries = Array.isArray(service.documentChecklist) && service.documentChecklist.length > 0
+    ? service.documentChecklist
+    : (Array.isArray(service.requiredDocuments) && service.requiredDocuments.length > 0
+        ? service.requiredDocuments.map((label) => ({ label, requirement: null }))
+        : (Array.isArray(service.preparationRequirements)
+            ? service.preparationRequirements.map((label) => ({ label, requirement: null }))
+            : []));
+  const trackingProvidersList = Array.isArray(service.trackingProviders)
+    ? service.trackingProviders.map((provider) => ({
+        ...provider,
+        portalAvailable: isPortalActionAvailable(provider.portalUrl),
+      }))
+    : [];
+  const defaultProvider = trackingProvidersList.length > 0 ? trackingProvidersList[0] : null;
+  const activeRequiredPortalInfo = defaultProvider
+    ? defaultProvider.requiredInformation
+    : (Array.isArray(service.requiredInformationOnPortal) ? service.requiredInformationOnPortal : []);
+  const activeStepList = defaultProvider
+    ? defaultProvider.trackingInstructions
+    : (Array.isArray(service.applicationSteps) && service.applicationSteps.length > 0
+        ? service.applicationSteps
+        : (Array.isArray(service.assistanceSteps) ? service.assistanceSteps : []));
+%>
+<%- include('../partials/header', { title: `${service.name} | ${h.hubTitle} | User Store`, currentPath: h.basePath }) %>
+
+<section class="us-page-header us-csc-detail-header">
+    <div class="us-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <% if (h.basePath !== '/track/') { %>
+                <span aria-hidden="true">/</span>
+                <a href="/services/">Digital Services</a>
+            <% } %>
+            <span aria-hidden="true">/</span>
+            <a href="<%= h.basePath %>"><%= h.hubTitle %></a>
+            <span aria-hidden="true">/</span>
+            <span><%= service.shortTitle %></span>
+        </nav>
+
+        <div class="us-csc-overview-grid">
+            <div class="us-csc-overview-main">
+                <div class="us-csc-title-lockup">
+                    <span class="us-csc-hero-icon" aria-hidden="true">
+                        <%- include('./_csc_icon', { iconKey: service.iconKey, iconSize: 28 }) %>
+                    </span>
+                    <div>
+                        <div class="us-eyebrow"><%= service.categoryName %> · <%= service.subCategoryLabel %></div>
+                        <h1 class="us-page-title"><%= service.name %></h1>
+                    </div>
+                </div>
+
+                <p class="us-page-subtitle us-csc-overview-desc"><%= service.description %></p>
+
+                <div class="us-csc-purpose-card">
+                    <strong>Purpose of this service</strong>
+                    <p><%= service.purpose %></p>
+                </div>
+            </div>
+
+            <aside class="us-csc-quick-cta-card" aria-label="Service assistance summary">
+                <div class="us-csc-quick-row">
+                    <span class="us-fee-label">Official authority</span>
+                    <strong class="us-csc-quick-value" id="usDetailAuthorityValue"><%= defaultProvider ? defaultProvider.authority : (service.officialPortal ? service.officialPortal.authority : (service.officialPortalRef ? service.officialPortalRef.authority : service.officialAuthority)) %></strong>
+                </div>
+                <% if (service.geographicalApplicability) { %>
+                <div class="us-csc-quick-row">
+                    <span class="us-fee-label">Geographical applicability</span>
+                    <strong class="us-csc-quick-value"><%= service.geographicalApplicability %></strong>
+                </div>
+                <% } %>
+                <% if (service.schemeAvailabilityStatus) { %>
+                <div class="us-csc-quick-row">
+                    <span class="us-fee-label">Scheme availability</span>
+                    <strong class="us-csc-quick-value"><%= service.schemeAvailabilityStatus %></strong>
+                </div>
+                <% } %>
+                <div class="us-csc-quick-row">
+                    <span class="us-fee-label"><%= isTrackingHub ? 'Typical turnaround' : 'Estimated government processing' %></span>
+                    <strong class="us-csc-quick-value"><%= service.processingTime %></strong>
+                </div>
+                <div class="us-csc-quick-row">
+                    <span class="us-fee-label">User Store assistance charge</span>
+                    <strong class="us-csc-quick-value"><%= service.charges.storeAssistanceCharge %></strong>
+                </div>
+
+                <div class="us-csc-quick-actions">
+                    <a class="us-btn us-btn-whatsapp"
+                       href="<%= hubWhatsappUrl(h.basePath, service.name) %>"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm0 18.297c-1.484 0-2.938-.391-4.219-1.141l-.313-.188-3.125.813.844-3.047-.203-.313a8.264 8.264 0 0 1-1.266-4.453c0-4.578 3.719-8.297 8.281-8.297 4.578 0 8.297 3.719 8.297 8.297 0 4.563-3.719 8.297-8.297 8.297zm4.547-6.203c-.25-.125-1.469-.734-1.703-.813-.219-.078-.391-.125-.547.125-.172.25-.641.813-.781.969-.141.172-.297.188-.547.063-.25-.125-1.047-.391-2-1.234-.734-.656-1.234-1.469-1.375-1.719-.141-.25-.016-.391.109-.516.109-.109.25-.297.375-.438.125-.141.172-.25.25-.422.078-.172.047-.313-.016-.438-.063-.125-.547-1.328-.75-1.828-.203-.484-.406-.422-.547-.422h-.469c-.172 0-.438.063-.672.313-.219.25-.875.859-.875 2.094s.891 2.422 1.016 2.594c.125.172 1.75 2.672 4.25 3.75.594.25 1.063.406 1.422.516.594.188 1.141.156 1.563.094.484-.078 1.469-.609 1.672-1.188.203-.578.203-1.078.141-1.188-.063-.109-.219-.172-.469-.297z"/>
+                        </svg>
+                        Get WhatsApp Assistance
+                    </a>
+                    <a class="us-btn us-btn-secondary" href="<%= site.phoneHref %>">
+                        Call Store (<%= site.phoneDisplay %>)
+                    </a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-container">
+        <div class="us-csc-detail-layout">
+            <div class="us-csc-detail-main">
+                <% const currentSafetyNotice = service.safetyNotice || (typeof h !== 'undefined' && h.safetyNotice); %>
+                <% if (currentSafetyNotice) { %>
+                    <div class="us-track-safety-notice">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        <div>
+                            <strong>Security &amp; Consumer Safety Notice</strong>
+                            <span><%= currentSafetyNotice %></span>
+                        </div>
+                    </div>
+                <% } %>
+
+                <!-- Interactive Portal Provider Switcher for Multi-Portal Tracking Pages -->
+                <% if (trackingProvidersList.length > 0) { %>
+                <article class="us-csc-section-card" id="usDetailProviderCard" aria-labelledby="heading-tracking-providers">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Official Portal Selection</div>
+                        <h2 id="heading-tracking-providers">Select Issuing Portal Provider</h2>
+                    </div>
+                    <p class="us-csc-helper-copy">
+                        Choose the provider or portal where your application was submitted to view exact tracking steps and official portal links:
+                    </p>
+                    <div class="us-track-provider-list" id="usDetailProviderTabs" role="group" aria-label="Portal providers">
+                        <% trackingProvidersList.forEach((provider, idx) => { %>
+                            <button type="button"
+                                    class="us-track-provider-btn <%= idx === 0 ? 'is-active' : '' %>"
+                                    data-provider-id="<%= provider.id %>"
+                                    aria-pressed="<%= idx === 0 ? 'true' : 'false' %>">
+                                <%= provider.label %>
+                            </button>
+                        <% }) %>
+                    </div>
+                    <script type="application/json" id="usDetailProvidersData"><%- JSON.stringify(trackingProvidersList).replace(/</g, '\\u003c') %></script>
+                </article>
+                <% } %>
+
+                <!-- Optional Provider / Operator Options (Banking & Utility) -->
+                <% if (Array.isArray(service.providerOptions) && service.providerOptions.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-providers">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Options</div>
+                        <h2 id="heading-providers">Supported Providers &amp; Operators</h2>
+                    </div>
+                    <p class="us-csc-side-desc" style="margin-bottom: 16px;">
+                        User Store provides assisted service and guided portal navigation for all authorized operators:
+                    </p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <% service.providerOptions.forEach(provider => { %>
+                            <span style="display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 6px; background: #EEF2FF; color: #364EEF; font-size: 0.875rem; font-weight: 500; border: 1px solid #C7D2FE;">
+                                <%= provider %>
+                            </span>
+                        <% }) %>
+                    </div>
+                </article>
+                <% } %>
+
+                <!-- Tracking-Specific: Information Needed Only on the Official Portal -->
+                <% if (isTrackingHub && activeRequiredPortalInfo.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-required-portal-info">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Portal Requirements</div>
+                        <h2 id="heading-required-portal-info">Required Information (Official Portal Only)</h2>
+                    </div>
+                    <p class="us-csc-helper-copy">
+                        Keep these details ready to enter directly on the official government website — never share passwords, card PINs, or OTPs on third-party sites:
+                    </p>
+                    <ul class="us-csc-bullet-list" id="usDetailRequiredInfoList">
+                        <% for (const reqItem of activeRequiredPortalInfo) { %>
+                            <li><%= reqItem %></li>
+                        <% } %>
+                    </ul>
+                </article>
+                <% } %>
+
+                <!-- Eligibility Requirements -->
+                <% if (Array.isArray(service.eligibility) && service.eligibility.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-eligibility">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Section 01</div>
+                        <h2 id="heading-eligibility">Eligibility Requirements</h2>
+                    </div>
+                    <ul class="us-csc-bullet-list">
+                        <% for (const item of service.eligibility) { %>
+                            <li><%= item %></li>
+                        <% } %>
+                    </ul>
+                    <% if (service.eligibilityNote) { %>
+                        <p class="us-csc-authority-note"><%= service.eligibilityNote %></p>
+                    <% } %>
+                </article>
+                <% } %>
+
+                <!-- Verified Scheme Benefits -->
+                <% if (Array.isArray(service.schemeBenefits) && service.schemeBenefits.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-benefits">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Scheme Overview</div>
+                        <h2 id="heading-benefits">Verified Scheme Benefits</h2>
+                    </div>
+                    <ul class="us-csc-bullet-list">
+                        <% for (const benefit of service.schemeBenefits) { %>
+                            <li><%= benefit %></li>
+                        <% } %>
+                    </ul>
+                </article>
+                <% } %>
+
+                <!-- Interactive Preparation / Required Documents Checklist -->
+                <% if (checklistEntries.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-documents">
+                    <div class="us-csc-section-head us-csc-checklist-head">
+                        <div>
+                            <div class="us-eyebrow">Requirements</div>
+                            <h2 id="heading-documents"><%= isTrackingHub ? 'Acknowledgement & Document Checklist' : 'Required Documents Checklist' %></h2>
+                        </div>
+                        <div class="us-csc-checklist-meta">
+                            <span class="us-csc-checklist-count us-tabular" id="usDocChecklistCount">
+                                0 of <%= checklistEntries.length %> ready
+                            </span>
+                            <button type="button" class="us-csc-checklist-reset" id="usDocChecklistReset" hidden>
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                    <p class="us-csc-helper-copy">
+                        <%= h.docHelperCopy %>
+                    </p>
+                    <ul class="us-csc-doc-checklist" id="usDocChecklist" data-total-docs="<%= checklistEntries.length %>">
+                        <% checklistEntries.forEach((docItem, idx) => { %>
+                            <li class="us-csc-doc-item">
+                                <label class="us-csc-doc-label" for="usDocCheck-<%= idx %>">
+                                    <input class="us-csc-doc-checkbox"
+                                           type="checkbox"
+                                           id="usDocCheck-<%= idx %>">
+                                    <span class="us-csc-doc-content">
+                                        <span class="us-csc-doc-text"><%= docItem.label %></span>
+                                        <% if (docItem.requirement) { %>
+                                            <span class="us-csc-doc-req <%= docItem.requirement === 'mandatory' ? 'is-mandatory' : 'is-conditional' %>">
+                                                <%= docItem.requirement === 'mandatory' ? 'Mandatory' : 'Conditional (if applicable)' %>
+                                            </span>
+                                        <% } %>
+                                    </span>
+                                </label>
+                            </li>
+                        <% }) %>
+                    </ul>
+                </article>
+                <% } %>
+
+                <!-- Application / Tracking Procedure -->
+                <% if (activeStepList.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-procedure">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Procedure</div>
+                        <h2 id="heading-procedure"><%= isTrackingHub ? 'Step-by-Step Tracking Instructions' : 'Assistance Procedure' %></h2>
+                    </div>
+                    <ol class="us-csc-steps-list" id="usDetailStepsList">
+                        <% activeStepList.forEach((stepText, idx) => { %>
+                            <li class="us-csc-step-item">
+                                <span class="us-csc-step-num us-tabular"><%= String(idx + 1).padStart(2, '0') %></span>
+                                <div class="us-csc-step-body"><%= stepText %></div>
+                            </li>
+                        <% }) %>
+                    </ol>
+                </article>
+                <% } %>
+
+                <!-- Tracking-Specific: Common Application Statuses -->
+                <% if (Array.isArray(service.commonStatuses) && service.commonStatuses.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-common-statuses">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Status Reference</div>
+                        <h2 id="heading-common-statuses">Common Application Statuses</h2>
+                    </div>
+                    <p class="us-csc-helper-copy">
+                        General informational guide explaining typical status stages displayed by the issuing authority portal:
+                    </p>
+                    <div class="us-track-common-statuses">
+                        <% for (const statusItem of service.commonStatuses) { %>
+                            <div class="us-track-common-status-row">
+                                <strong><%= statusItem.label %></strong>
+                                <p><%= statusItem.description %></p>
+                            </div>
+                        <% } %>
+                    </div>
+                </article>
+                <% } %>
+
+                <!-- Service Charges & Processing Time -->
+                <div class="us-csc-two-col">
+                    <article class="us-csc-section-card" aria-labelledby="heading-charges">
+                        <div class="us-csc-section-head">
+                            <div class="us-eyebrow">Charges</div>
+                            <h2 id="heading-charges">Service Charges</h2>
+                        </div>
+                        <div class="us-csc-fee-stack">
+                            <div class="us-csc-fee-item">
+                                <span class="us-fee-label">Official fee / portal check</span>
+                                <p><%= (service.charges && (service.charges.governmentFee || service.charges.officialFee)) || 'As applicable on official portal' %></p>
+                            </div>
+                            <div class="us-csc-fee-item">
+                                <span class="us-fee-label">User Store assistance charge</span>
+                                <p><strong><%= service.charges && service.charges.storeAssistanceCharge ? service.charges.storeAssistanceCharge : 'Contact User Store for pricing.' %></strong></p>
+                            </div>
+                        </div>
+                        <% if (service.charges && service.charges.notes) { %>
+                            <p class="us-csc-authority-note"><%= service.charges.notes %></p>
+                        <% } %>
+                    </article>
+
+                    <article class="us-csc-section-card" aria-labelledby="heading-processing">
+                        <div class="us-csc-section-head">
+                            <div class="us-eyebrow">Timeline</div>
+                            <h2 id="heading-processing">Processing Time</h2>
+                        </div>
+                        <p class="us-csc-processing-highlight"><%= service.processingTime %></p>
+                        <% if (service.processingNote) { %>
+                            <p class="us-csc-authority-note"><%= service.processingNote %></p>
+                        <% } %>
+                    </article>
+                </div>
+
+                <!-- Frequently Asked Questions Accordion -->
+                <% if (Array.isArray(service.faqs) && service.faqs.length > 0) { %>
+                <article class="us-csc-section-card" aria-labelledby="heading-faqs">
+                    <div class="us-csc-section-head">
+                        <div class="us-eyebrow">Questions &amp; Answers</div>
+                        <h2 id="heading-faqs">Frequently Asked Questions</h2>
+                    </div>
+                    <div class="us-faq-list" id="usCscFaqList">
+                        <% service.faqs.forEach((faq, idx) => { %>
+                            <div class="us-faq-item">
+                                <h3 class="us-faq-heading">
+                                    <button type="button"
+                                            class="us-faq-trigger"
+                                            id="usFaqBtn-<%= idx %>"
+                                            aria-expanded="false"
+                                            aria-controls="usFaqPanel-<%= idx %>">
+                                        <span><%= faq.question %></span>
+                                        <svg class="us-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </button>
+                                </h3>
+                                <div class="us-faq-panel"
+                                     id="usFaqPanel-<%= idx %>"
+                                     role="region"
+                                     aria-labelledby="usFaqBtn-<%= idx %>"
+                                     aria-hidden="true">
+                                    <div class="us-faq-panel-inner">
+                                        <p><%= faq.answer %></p>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                </article>
+                <% } %>
+            </div>
+
+            <!-- Right Rail: Official Portal & WhatsApp Assistance -->
+            <aside class="us-csc-detail-sidebar">
+                <% const portalObj = defaultProvider
+                    ? { label: defaultProvider.portalLabel, url: defaultProvider.portalUrl, authority: defaultProvider.authority }
+                    : (service.officialPortal || service.officialPortalRef); %>
+                <% if (service.isUserStoreDirectAssistance) { %>
+                <div class="us-csc-side-card" id="usDetailPortalCard" aria-labelledby="heading-portal">
+                    <div class="us-eyebrow">User Store Support</div>
+                    <h2 id="heading-portal">In-Store &amp; WhatsApp Desk Follow-Up</h2>
+                    <p class="us-csc-side-desc">
+                        This service provides direct assistance for applications filed at User Store. Please contact our desk or visit the store with the applicant name and submission date.
+                    </p>
+                    <a class="us-btn us-btn-secondary us-csc-portal-btn" href="<%= site.phoneHref %>">
+                        Call Store (<%= site.phoneDisplay %>)
+                    </a>
+                </div>
+                <% } else if (portalObj) {
+                    const portalEnabled = isPortalActionAvailable(portalObj.url);
+                %>
+                <div class="us-csc-side-card" id="usDetailPortalCard" aria-labelledby="heading-portal">
+                    <div class="us-eyebrow">Official Portal</div>
+                    <h2 id="heading-portal"><span id="usDetailPortalTitle"><%= portalObj.label %></span></h2>
+                    <div id="usDetailPortalBody">
+                        <% if (portalEnabled) { %>
+                            <p class="us-csc-side-desc">
+                                Status checks and submissions are performed exclusively on the official <strong id="usDetailPortalAuthority"><%= portalObj.authority %></strong> website.
+                            </p>
+                            <a class="us-btn us-btn-secondary us-csc-portal-btn"
+                               id="usDetailPortalLink"
+                               href="<%= portalObj.url %>"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                <span id="usDetailPortalBtnLabel"><%= isTrackingHub ? 'Open Official Tracking Portal' : 'Visit Official Portal' %></span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </a>
+                        <% } else { %>
+                            <p class="us-csc-side-desc us-track-unavailable-box">
+                                Official tracking portal currently unavailable or under verification. Contact User Store for assistance.
+                            </p>
+                        <% } %>
+                    </div>
+                    <% if (service.secondaryPortal && isPortalActionAvailable(service.secondaryPortal.url)) { %>
+                        <a class="us-text-link us-csc-secondary-portal-link"
+                           href="<%= service.secondaryPortal.url %>"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <span><%= service.secondaryPortal.label %></span>
+                            <span class="us-link-arrow" aria-hidden="true">→</span>
+                        </a>
+                    <% } %>
+                </div>
+                <% } %>
+
+                <!-- Prominent WhatsApp Assistance CTA -->
+                <div class="us-csc-side-card us-csc-whatsapp-card" aria-labelledby="heading-whatsapp-cta">
+                    <div class="us-eyebrow">Direct Support</div>
+                    <h2 id="heading-whatsapp-cta">Need guided help with <%= service.shortTitle %>?</h2>
+                    <p class="us-csc-side-desc">
+                        Message User Store on WhatsApp for guidance on portal links, status meanings, or next steps without sharing confidential IDs or OTPs.
+                    </p>
+                    <a class="us-btn us-btn-whatsapp us-csc-portal-btn"
+                       href="<%= hubWhatsappUrl(h.basePath, service.name) %>"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm0 18.297c-1.484 0-2.938-.391-4.219-1.141l-.313-.188-3.125.813.844-3.047-.203-.313a8.264 8.264 0 0 1-1.266-4.453c0-4.578 3.719-8.297 8.281-8.297 4.578 0 8.297 3.719 8.297 8.297 0 4.563-3.719 8.297-8.297 8.297zm4.547-6.203c-.25-.125-1.469-.734-1.703-.813-.219-.078-.391-.125-.547.125-.172.25-.641.813-.781.969-.141.172-.297.188-.547.063-.25-.125-1.047-.391-2-1.234-.734-.656-1.234-1.469-1.375-1.719-.141-.25-.016-.391.109-.516.109-.109.25-.297.375-.438.125-.141.172-.25.25-.422.078-.172.047-.313-.016-.438-.063-.125-.547-1.328-.75-1.828-.203-.484-.406-.422-.547-.422h-.469c-.172 0-.438.063-.672.313-.219.25-.875.859-.875 2.094s.891 2.422 1.016 2.594c.125.172 1.75 2.672 4.25 3.75.594.25 1.063.406 1.422.516.594.188 1.141.156 1.563.094.484-.078 1.469-.609 1.672-1.188.203-.578.203-1.078.141-1.188-.063-.109-.219-.172-.469-.297z"/>
+                        </svg>
+                        Chat on WhatsApp
+                    </a>
+                    <a class="us-text-link" href="/track/">
+                        <span><%= isTrackingHub ? 'View all tracking guides' : 'Already applied? Track status' %></span>
+                        <span class="us-link-arrow" aria-hidden="true">→</span>
+                    </a>
+                    <a class="us-text-link" href="/contact/">
+                        <span>Contact User Store support</span>
+                        <span class="us-link-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Related Services -->
+        <% if (relatedServices && relatedServices.length > 0) { %>
+            <section class="us-csc-related-section" aria-labelledby="heading-related-csc">
+                <div class="us-section-head">
+                    <div>
+                        <div class="us-eyebrow"><%= h.relatedEyebrow %></div>
+                        <h2 class="us-section-heading" id="heading-related-csc"><%= h.relatedHeading %></h2>
+                    </div>
+                    <a class="us-text-link" href="<%= h.basePath %>">
+                        <%= h.allLabel %>
+                        <span class="us-link-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+
+                <div class="us-service-catalog-grid">
+                    <% for (const rel of relatedServices) {
+                        const relHref = rel.canonicalRoute ? rel.canonicalRoute : `${h.basePath}${rel.slug}/`;
+                    %>
+                        <article class="us-service-detail-card us-csc-card">
+                            <div class="us-csc-card-head">
+                                <span class="us-csc-icon-tile" aria-hidden="true">
+                                    <%- include('./_csc_icon', { iconKey: rel.iconKey, iconSize: 20 }) %>
+                                </span>
+                                <span class="us-service-detail-cat"><%= rel.subCategoryLabel %></span>
+                            </div>
+                            <h3>
+                                <a class="us-service-title-link" href="<%= relHref %>">
+                                    <%= rel.name %>
+                                </a>
+                            </h3>
+                            <p class="us-service-detail-desc"><%= rel.description %></p>
+                            <div class="us-service-detail-footer">
+                                <a class="us-btn us-btn-secondary us-btn-sm" href="<%= relHref %>">View Details</a>
+                                <a class="us-btn us-btn-primary us-btn-sm"
+                                   href="<%= hubWhatsappUrl(h.basePath, rel.name) %>"
+                                   target="_blank"
+                                   rel="noopener noreferrer">WhatsApp</a>
+                            </div>
+                        </article>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

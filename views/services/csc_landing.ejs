@@ -1,0 +1,176 @@
+<%
+  const h = typeof hub !== 'undefined' && hub ? hub : {
+    pageTitle: 'CSC Government Services | User Store',
+    currentPath: '/services/csc/',
+    basePath: '/services/csc/',
+    hubTitle: 'CSC Government Services',
+    eyebrow: 'Common Service Centre Support',
+    heading: 'CSC Government Services',
+    subtitle: 'Guided document verification, online form preparation, and Assam Sewa Setu & e-District assistance for essential citizen certificates and welfare schemes.',
+    filterAriaLabel: 'CSC service categories',
+    searchFormId: 'usCscSearchForm',
+    searchTypeId: 'usCscSearchType',
+    searchInputId: 'usCscSearchInput',
+    searchLabel: 'Search CSC government services',
+    searchPlaceholder: 'Search Income, PRC, Caste Certificate, e-District, Ayushman...',
+    emptyHeading: 'No matching CSC services found',
+    emptyText: 'Try clearing your search filter or message User Store directly on WhatsApp to ask about another citizen portal application.',
+    allLabel: 'View All CSC Services',
+    whatsappFallbackTopic: 'CSC Government Services',
+    disclaimerText: 'User Store provides guided document checklist verification, scanning, and online portal application assistance. Eligibility criteria, statutory government charges, and final approvals are governed strictly by the respective Government of Assam or Government of India issuing authority. Never share banking passwords, PINs, or OTPs over chat.'
+  };
+%>
+<%- include('../partials/header', { title: h.pageTitle, currentPath: h.currentPath }) %>
+
+<section class="us-page-header">
+    <div class="us-container">
+        <div id="usPageHeaderSummary">
+            <nav class="us-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="/services/">Digital Services</a>
+                <span aria-hidden="true">/</span>
+                <span><%= h.hubTitle %></span>
+            </nav>
+
+            <div class="us-eyebrow"><%= h.eyebrow %></div>
+            <h1 class="us-page-title"><%= h.heading %></h1>
+            <p class="us-page-subtitle"><%= h.subtitle %></p>
+        </div>
+
+        <div class="us-filter-bar" data-us-filter-scope="<%= h.basePath %>">
+            <div class="us-filter-tabs" id="usFilterTabs" role="navigation" aria-label="<%= h.filterAriaLabel %>">
+                <% for (const subCat of subCategories) {
+                    const tabParams = new URLSearchParams();
+                    if (subCat.code) tabParams.set('type', subCat.code);
+                    if (searchQuery) tabParams.set('q', searchQuery);
+                    const tabQs = tabParams.toString();
+                    const tabHref = tabQs ? `${h.basePath}?${tabQs}` : h.basePath;
+                %>
+                    <a class="us-filter-tab <%= activeSubCategory === subCat.code ? 'is-active' : '' %>"
+                       href="<%= tabHref %>">
+                        <%= subCat.label %>
+                    </a>
+                <% } %>
+            </div>
+
+            <div id="usSearchInlineSlot">
+                <% if (searchQuery) { %>
+                    <div class="us-search-inline-info">
+                        <span>Showing results for "<strong><%= searchQuery %></strong>"</span>
+                        <a class="us-text-link" href="<%= h.basePath %><%= activeSubCategory ? `?type=${encodeURIComponent(activeSubCategory)}` : '' %>">Clear</a>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="us-shop-toolbar" id="usCscToolbar">
+            <form class="us-shop-search-form" id="<%= h.searchFormId %>" action="<%= h.basePath %>" method="get" role="search">
+                <input type="hidden" name="type" id="<%= h.searchTypeId %>" value="<%= activeSubCategory %>">
+                <div class="us-search-input-wrap">
+                    <svg class="us-search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20L16.2 16.2" stroke-linecap="round" />
+                    </svg>
+                    <label class="us-sr-only" for="<%= h.searchInputId %>"><%= h.searchLabel %></label>
+                    <input class="us-input us-shop-search-input"
+                           id="<%= h.searchInputId %>"
+                           name="q"
+                           type="search"
+                           autocomplete="off"
+                           value="<%= searchQuery %>"
+                           placeholder="<%= h.searchPlaceholder %>">
+                </div>
+                <button type="submit" class="us-btn us-btn-primary us-btn-sm">Search</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-container" id="usCatalogResults">
+        <% if (typeof h.safetyNotice !== 'undefined' && h.safetyNotice) { %>
+            <div class="us-csc-safety-banner" style="margin-bottom: 24px; padding: 14px 18px; border-radius: 8px; background: #FFFBEB; border: 1px solid #FDE68A; display: flex; align-items: center; gap: 12px; font-size: 0.875rem; color: #92400E;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span><strong>Security &amp; Safety Notice:</strong> <%= h.safetyNotice %></span>
+            </div>
+        <% } %>
+        <% if (cscServices && cscServices.length > 0) { %>
+            <div class="us-service-catalog-grid">
+                <% for (const service of cscServices) { %>
+                    <article class="us-service-detail-card us-csc-card">
+                        <div class="us-csc-card-head">
+                            <span class="us-csc-icon-tile" aria-hidden="true">
+                                <%- include('./_csc_icon', { iconKey: service.iconKey, iconSize: 22 }) %>
+                            </span>
+                            <div class="us-csc-card-badges">
+                                <span class="us-service-detail-cat"><%= service.subCategoryLabel %></span>
+                                <span class="us-csc-portal-tag"><%= service.officialPortal ? service.officialPortal.authority : (service.officialPortalRef ? service.officialPortalRef.authority : service.officialAuthority) %></span>
+                            </div>
+                        </div>
+
+                        <h2>
+                            <a class="us-service-title-link" href="<%= h.basePath %><%= service.slug %>/">
+                                <%= service.name %>
+                            </a>
+                        </h2>
+                        <p class="us-service-detail-desc"><%= service.description %></p>
+
+                        <div class="us-service-docs">
+                            <strong>Key documents</strong>
+                            <span><%= service.requiredDocumentsSummary || service.preparationSummary || service.officialAuthority %></span>
+                        </div>
+
+                        <div class="us-csc-card-meta-row">
+                            <span class="us-csc-timeline-note">
+                                <strong>Timeline:</strong> <%= service.processingTime %>
+                            </span>
+                        </div>
+
+                        <div class="us-service-detail-footer us-csc-card-footer">
+                            <div class="us-csc-card-pricing">
+                                <span class="us-fee-label">Store assistance</span>
+                                <span class="us-fee-value us-fee-value-note"><%= service.charges.storeAssistanceCharge %></span>
+                            </div>
+                            <div class="us-csc-card-actions">
+                                <a class="us-btn us-btn-primary us-btn-sm" href="<%= h.basePath %><%= service.slug %>/">
+                                    View Details
+                                </a>
+                                <a class="us-btn us-btn-secondary us-btn-sm"
+                                   href="<%= hubWhatsappUrl(h.basePath, service.name) %>"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    WhatsApp Assistance
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                <% } %>
+            </div>
+        <% } else { %>
+            <div class="us-empty-state">
+                <h3><%= h.emptyHeading %></h3>
+                <p><%= h.emptyText %></p>
+                <div class="us-empty-actions">
+                    <a class="us-btn us-btn-secondary" href="<%= h.basePath %>"><%= h.allLabel %></a>
+                    <a class="us-btn us-btn-primary"
+                       href="<%= hubWhatsappUrl(h.basePath, h.whatsappFallbackTopic) %>"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Ask on WhatsApp
+                    </a>
+                </div>
+            </div>
+        <% } %>
+
+        <div class="us-disclaimer">
+            <strong>Important Guidance:</strong>
+            <%= h.disclaimerText %> <a href="/contact/">Contact User Store</a> for guided store assistance.
+        </div>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,386 @@
+<%- include('../partials/header', { title: 'Track Application | User Store', currentPath: '/track/' }) %>
+<%
+  const selectorEntries = Array.isArray(selectorCatalog) ? selectorCatalog : [];
+  const defaultEntry = selectedTrackingItem || selectorEntries[0] || null;
+  const defaultProviders = defaultEntry && Array.isArray(defaultEntry.providers) ? defaultEntry.providers : [];
+  const activeProvider = defaultProviders.length > 0 ? defaultProviders[0] : null;
+  const activeAuthority = activeProvider ? activeProvider.authority : (defaultEntry ? defaultEntry.officialAuthority : '');
+  const activeRequiredInfo = activeProvider
+    ? activeProvider.requiredInformation
+    : (defaultEntry ? defaultEntry.requiredInformationOnPortal : []);
+  const activeInstructions = activeProvider
+    ? activeProvider.trackingInstructions
+    : (defaultEntry ? defaultEntry.trackingInstructions : []);
+  const activePortalUrl = activeProvider ? activeProvider.portalUrl : (defaultEntry ? defaultEntry.portalUrl : '');
+  const activePortalAvailable = activeProvider
+    ? activeProvider.portalAvailable
+    : (defaultEntry ? defaultEntry.portalAvailable : false);
+%>
+
+<section class="us-page-header">
+    <div class="us-container">
+        <div id="usPageHeaderSummary">
+            <nav class="us-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <span>Track Application</span>
+            </nav>
+
+            <div class="us-eyebrow">Official Portals &amp; Guided Follow-Up</div>
+            <h1 class="us-page-title">Track Your Application</h1>
+            <p class="us-page-subtitle">
+                Find the official portal to check your application status, understand processing updates and get assistance from User Store.
+            </p>
+        </div>
+
+        <div class="us-track-safety-notice" role="note" aria-label="Privacy and safety notice">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <div>
+                <strong>Privacy &amp; Portal Safety Notice</strong>
+                <span><%= safetyNotice %></span>
+            </div>
+        </div>
+
+        <% if (defaultEntry) { %>
+        <div class="us-track-selector-card" id="usTrackSelectorCard">
+            <div class="us-track-selector-head">
+                <div class="us-eyebrow">Quick Portal Finder</div>
+                <h2>Select Your Application Category &amp; Type</h2>
+                <p>Choose a category and application type below to view the verified official tracking portal, required reference details, and step-by-step instructions.</p>
+            </div>
+
+            <div class="us-track-selector-grid">
+                <div class="us-track-controls">
+                    <div class="us-track-field">
+                        <label for="usTrackCategorySelect">1. Application Category</label>
+                        <select class="us-select" id="usTrackCategorySelect">
+                            <option value="">All Tracking Categories</option>
+                            <% for (const subCat of subCategories) {
+                                if (!subCat.code) continue;
+                            %>
+                                <option value="<%= subCat.code %>" <%= (defaultEntry.subCategory === subCat.code && activeSubCategory === subCat.code) ? 'selected' : '' %>>
+                                    <%= subCat.label %>
+                                </option>
+                            <% } %>
+                        </select>
+                    </div>
+
+                    <div class="us-track-field">
+                        <label for="usTrackTypeSelect">2. Application Type</label>
+                        <select class="us-select" id="usTrackTypeSelect">
+                            <% for (const entry of selectorEntries) {
+                                if (activeSubCategory && entry.subCategory !== activeSubCategory) continue;
+                            %>
+                                <option value="<%= entry.slug %>" <%= entry.slug === defaultEntry.slug ? 'selected' : '' %>>
+                                    <%= entry.name %>
+                                </option>
+                            <% } %>
+                        </select>
+                    </div>
+
+                    <div class="us-track-field" id="usTrackProviderWrap" <%= defaultProviders.length === 0 ? 'hidden' : '' %>>
+                        <label>3. Select Official Issuing Provider</label>
+                        <div class="us-track-provider-list" id="usTrackProviderList" role="group" aria-label="Official portal providers">
+                            <% defaultProviders.forEach((prov, idx) => { %>
+                                <button type="button"
+                                        class="us-track-provider-btn <%= idx === 0 ? 'is-active' : '' %>"
+                                        data-provider-id="<%= prov.id %>"
+                                        aria-pressed="<%= idx === 0 ? 'true' : 'false' %>">
+                                    <%= prov.label %>
+                                </button>
+                            <% }) %>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="us-track-result-panel" id="usTrackResultPanel" aria-live="polite">
+                    <div class="us-track-result-meta">
+                        <span class="us-track-result-badge" id="usTrackResultCategory"><%= defaultEntry.subCategoryLabel %></span>
+                    </div>
+                    <h3 class="us-track-result-title" id="usTrackResultTitle"><%= defaultEntry.name %></h3>
+                    <p class="us-track-result-authority">
+                        <strong>Official authority:</strong> <span id="usTrackResultAuthority"><%= activeAuthority %></span>
+                    </p>
+
+                    <div class="us-track-result-block">
+                        <h3>Information Required on Official Portal</h3>
+                        <ul class="us-track-result-list" id="usTrackResultReqList">
+                            <% for (const reqItem of activeRequiredInfo) { %>
+                                <li><%= reqItem %></li>
+                            <% } %>
+                        </ul>
+                    </div>
+
+                    <div class="us-track-result-block">
+                        <h3>Tracking Steps</h3>
+                        <ol class="us-track-result-list" id="usTrackResultStepsList">
+                            <% for (const stepItem of activeInstructions) { %>
+                                <li><%= stepItem %></li>
+                            <% } %>
+                        </ol>
+                    </div>
+
+                    <div class="us-track-unavailable-box" id="usTrackUnavailableBox" <%= (defaultEntry.isUserStoreDirectAssistance || activePortalAvailable) ? 'hidden' : '' %>>
+                        <%= unavailablePortalMessage %>
+                    </div>
+
+                    <div class="us-track-result-actions">
+                        <a class="us-btn us-btn-primary us-btn-sm"
+                           id="usTrackOpenPortalBtn"
+                           href="<%= activePortalUrl || '#' %>"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           <%= (defaultEntry.isUserStoreDirectAssistance || !activePortalAvailable) ? 'hidden' : '' %>>
+                            Open Official Tracking Portal
+                        </a>
+                        <a class="us-btn us-btn-secondary us-btn-sm"
+                           id="usTrackViewGuideBtn"
+                           href="<%= defaultEntry.canonicalRoute %>">
+                            View Full Guide
+                        </a>
+                        <a class="us-btn us-btn-whatsapp us-btn-sm"
+                           id="usTrackWhatsappBtn"
+                           href="<%= defaultEntry.whatsappUrl %>"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            WhatsApp Assistance
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <script type="application/json" id="usTrackingCatalogData"><%- JSON.stringify(selectorEntries).replace(/</g, '\\u003c') %></script>
+        </div>
+        <% } %>
+
+        <div class="us-filter-bar" data-us-filter-scope="/track/">
+            <div class="us-filter-tabs" id="usFilterTabs" role="navigation" aria-label="Application tracking categories">
+                <% for (const subCat of subCategories) {
+                    const tabParams = new URLSearchParams();
+                    if (subCat.code) tabParams.set('type', subCat.code);
+                    if (searchQuery) tabParams.set('q', searchQuery);
+                    const tabQs = tabParams.toString();
+                    const tabHref = tabQs ? `/track/?${tabQs}` : '/track/';
+                %>
+                    <a class="us-filter-tab <%= activeSubCategory === subCat.code ? 'is-active' : '' %>"
+                       href="<%= tabHref %>">
+                        <%= subCat.label %>
+                    </a>
+                <% } %>
+            </div>
+
+            <div id="usSearchInlineSlot">
+                <% if (searchQuery) { %>
+                    <div class="us-search-inline-info">
+                        <span>Showing results for "<strong><%= searchQuery %></strong>"</span>
+                        <a class="us-text-link" href="/track/<%= activeSubCategory ? `?type=${encodeURIComponent(activeSubCategory)}` : '' %>">Clear</a>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="us-shop-toolbar" id="usCscToolbar">
+            <form class="us-shop-search-form" id="usTrackingSearchForm" action="/track/" method="get" role="search">
+                <input type="hidden" name="type" id="usTrackingSearchType" value="<%= activeSubCategory %>">
+                <div class="us-search-input-wrap">
+                    <svg class="us-search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20L16.2 16.2" stroke-linecap="round" />
+                    </svg>
+                    <label class="us-sr-only" for="usTrackingSearchInput">Search application tracking services</label>
+                    <input class="us-input us-shop-search-input"
+                           id="usTrackingSearchInput"
+                           name="q"
+                           type="search"
+                           autocomplete="off"
+                           value="<%= searchQuery %>"
+                           placeholder="Search PAN status, Aadhaar update, Voter ID, Driving Licence, PM-KISAN, Sewa Setu...">
+                </div>
+                <button type="submit" class="us-btn us-btn-primary us-btn-sm">Search</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-container" id="usCatalogResults">
+        <% if (trackingServices && trackingServices.length > 0) { %>
+            <div class="us-service-catalog-grid">
+                <% for (const service of trackingServices) {
+                    const cardPortalUrl = service.officialPortalRef ? service.officialPortalRef.url : '';
+                    const cardPortalOk = Boolean(cardPortalUrl) && isPortalActionAvailable(cardPortalUrl);
+                %>
+                    <article class="us-service-detail-card us-csc-card">
+                        <div class="us-csc-card-head">
+                            <span class="us-csc-icon-tile" aria-hidden="true">
+                                <%- include('./_csc_icon', { iconKey: service.iconKey, iconSize: 22 }) %>
+                            </span>
+                            <div class="us-csc-card-badges">
+                                <span class="us-service-detail-cat"><%= service.subCategoryLabel %></span>
+                                <span class="us-csc-portal-tag"><%= service.officialAuthority %></span>
+                            </div>
+                        </div>
+
+                        <h2>
+                            <a class="us-service-title-link" href="<%= service.canonicalRoute %>">
+                                <%= service.name %>
+                            </a>
+                        </h2>
+                        <p class="us-service-detail-desc"><%= service.description %></p>
+
+                        <div class="us-service-docs">
+                            <strong>Required on official portal</strong>
+                            <span><%= service.requiredDocumentsSummary %></span>
+                        </div>
+
+                        <div class="us-csc-card-meta-row">
+                            <span class="us-csc-timeline-note">
+                                <strong>Typical turnaround:</strong> <%= service.processingTime %>
+                            </span>
+                        </div>
+
+                        <% if (!service.isUserStoreDirectAssistance && !cardPortalOk) { %>
+                            <p class="us-track-unavailable-box">
+                                <%= unavailablePortalMessage %>
+                            </p>
+                        <% } %>
+
+                        <div class="us-service-detail-footer us-csc-card-footer">
+                            <div class="us-csc-card-pricing">
+                                <span class="us-fee-label">Store assistance</span>
+                                <span class="us-fee-value us-fee-value-note"><%= service.charges.storeAssistanceCharge %></span>
+                            </div>
+                            <div class="us-csc-card-actions">
+                                <a class="us-btn us-btn-secondary us-btn-sm" href="<%= service.canonicalRoute %>">
+                                    View Instructions
+                                </a>
+                                <% if (!service.isUserStoreDirectAssistance && cardPortalOk) { %>
+                                    <a class="us-btn us-btn-primary us-btn-sm"
+                                       href="<%= cardPortalUrl %>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        Open Official Portal
+                                    </a>
+                                <% } else { %>
+                                    <a class="us-btn us-btn-whatsapp us-btn-sm"
+                                       href="<%= hubWhatsappUrl('/track/', service.name) %>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        WhatsApp Assistance
+                                    </a>
+                                <% } %>
+                            </div>
+                        </div>
+                    </article>
+                <% } %>
+            </div>
+        <% } else { %>
+            <div class="us-empty-state">
+                <h3>No matching tracking guides found</h3>
+                <p>Try clearing your search filter or message User Store directly on WhatsApp for help locating the official tracking portal.</p>
+                <div class="us-empty-actions">
+                    <a class="us-btn us-btn-secondary" href="/track/">View All Tracking Guides</a>
+                    <a class="us-btn us-btn-whatsapp"
+                       href="<%= hubWhatsappUrl('/track/', 'Application Status Check') %>"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Ask on WhatsApp
+                    </a>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- Application Status Guide -->
+        <section class="us-status-guide-section" aria-labelledby="heading-status-guide">
+            <div class="us-eyebrow">Understanding Status Updates</div>
+            <h2 class="us-section-heading" id="heading-status-guide">Application Status Guide</h2>
+            <p class="us-page-subtitle">
+                General informational explanations of common government and scheme portal status labels. Live application status records are hosted exclusively on the respective official authority portal.
+            </p>
+
+            <div class="us-status-guide-grid">
+                <% for (const statusItem of statusGuide) { %>
+                    <article class="us-status-guide-card">
+                        <span class="us-status-tag is-<%= statusItem.badgeTone %>"><%= statusItem.label %></span>
+                        <p><%= statusItem.description %></p>
+                    </article>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- Applied Through User Store? Section -->
+        <section class="us-track-assist-section" aria-labelledby="heading-user-store-applied">
+            <div class="us-track-assist-card">
+                <div>
+                    <div class="us-eyebrow">Direct Store Support</div>
+                    <h2 id="heading-user-store-applied">Applied Through User Store?</h2>
+                    <p>
+                        If you submitted your application at User Store, bring your printed acknowledgement receipt or contact our store desk to check your official portal status or next steps.
+                    </p>
+                    <p>
+                        For your privacy, please do not enter application numbers, Aadhaar, PAN, or OTPs on any website form. Speak with our staff in person or connect via WhatsApp or phone for guided assistance.
+                    </p>
+                </div>
+                <div class="us-track-assist-actions">
+                    <a class="us-btn us-btn-whatsapp"
+                       href="<%= userStoreAppliedWhatsappUrl %>"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Contact User Store on WhatsApp
+                    </a>
+                    <a class="us-btn us-btn-secondary" href="<%= site.phoneHref %>">
+                        Call Store (<%= site.phoneDisplay %>)
+                    </a>
+                    <a class="us-text-link" href="/contact/">
+                        <span>Contact User Store &amp; Support Desk</span>
+                        <span class="us-link-arrow" aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Frequently Asked Questions -->
+        <section class="us-track-faq-section" aria-labelledby="heading-track-faqs">
+            <div class="us-eyebrow">Common Questions</div>
+            <h2 class="us-section-heading" id="heading-track-faqs">Application Tracking FAQs</h2>
+
+            <div class="us-faq-list" id="usTrackFaqList">
+                <% trackingFaqs.forEach((faq, idx) => { %>
+                    <div class="us-faq-item">
+                        <h3 class="us-faq-heading">
+                            <button type="button"
+                                    class="us-faq-trigger"
+                                    id="usTrackFaqBtn-<%= idx %>"
+                                    aria-expanded="false"
+                                    aria-controls="usTrackFaqPanel-<%= idx %>">
+                                <span><%= faq.question %></span>
+                                <svg class="us-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </button>
+                        </h3>
+                        <div class="us-faq-panel"
+                             id="usTrackFaqPanel-<%= idx %>"
+                             role="region"
+                             aria-labelledby="usTrackFaqBtn-<%= idx %>"
+                             aria-hidden="true">
+                            <div class="us-faq-panel-inner">
+                                <p><%= faq.answer %></p>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </section>
+
+        <div class="us-disclaimer">
+            <strong>Important Guidance:</strong>
+            User Store provides official portal links and guided follow-up support. Official application decisions, processing timelines, and live status records remain solely under the authority of the respective government department or service agency.
+        </div>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

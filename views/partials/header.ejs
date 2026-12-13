@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FAFAF8">
+    <meta name="description" content="User Store - Your local destination for CSC government services, driving licence assistance, printing, electronics and everyday shopping.">
+    <meta property="og:title" content="<%= typeof title !== 'undefined' ? title : 'User Store | Aapki Apni Dukan.' %>">
+    <meta property="og:description" content="User Store - Your local destination for CSC government services, driving licence assistance, printing, electronics and everyday shopping.">
+    <title><%= typeof title !== 'undefined' ? title : 'User Store | Aapki Apni Dukan.' %></title>
+    <link rel="stylesheet" href="/static/core/css/site.css?v=12">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@500;600;700&family=Noto+Sans+Bengali:wght@500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<%
+  const activePath = typeof currentPath !== 'undefined' ? currentPath : '/';
+%>
+
+<header class="us-header">
+    <div class="us-container us-navbar">
+        <a class="us-brand" href="/">
+            <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" referrerpolicy="no-referrer">
+            <span class="us-brand-wordmark">
+                <span class="us-brand-title"><span class="us-brand-user">User</span> <span class="us-brand-store">Store</span></span>
+                <span class="us-brand-sub"><%= site.tagline %></span>
+            </span>
+        </a>
+
+        <nav class="us-nav-desktop" aria-label="Main navigation">
+            <ul class="us-nav-list" id="usNavList">
+                <li class="us-nav-indicator" id="usNavIndicator" aria-hidden="true"></li>
+                <li class="us-nav-item">
+                    <a href="/" data-nav-match="home" class="us-nav-link <%= activePath === '/' ? 'is-active' : '' %>" <%= activePath === '/' ? 'aria-current="page"' : '' %>>Home</a>
+                </li>
+
+                <li class="us-nav-item us-nav-dropdown-wrap" id="usServicesDropdownWrap">
+                    <button type="button"
+                            data-nav-match="services"
+                            class="us-nav-link <%= activePath.startsWith('/services') ? 'is-active' : '' %>"
+                            id="usServicesDropdownBtn"
+                            aria-expanded="false"
+                            aria-controls="usServicesDropdownMenu"
+                            aria-haspopup="true">
+                        Digital Services
+                        <svg class="us-nav-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M5.5 7.75L10 12.25L14.5 7.75" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                    <div class="us-dropdown-menu" id="usServicesDropdownMenu" role="menu" aria-label="Digital Services categories">
+                        <a class="us-dropdown-link" href="/services/?category=csc" role="menuitem">
+                            CSC Government Services
+                            <span>Certificates, welfare forms &amp; e-District</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/services/?category=rto" role="menuitem">
+                            Driving Licence &amp; RTO
+                            <span>Learner licence, DL renewal &amp; RC help</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/services/?category=xerox" role="menuitem">
+                            Xerox &amp; Printing
+                            <span>Colour/B&amp;W prints, scans &amp; lamination</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/services/?category=id_cards" role="menuitem">
+                            PAN, Voter &amp; ID Card Services
+                            <span>Applications, updates &amp; card printing</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/cards-pdf/" role="menuitem">
+                            Online Card &amp; PDF Centre
+                            <span>PVC cards, PDF formatting &amp; printouts</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/services/banking-utility/" role="menuitem">
+                            Banking &amp; Utility Help
+                            <span>Electricity bills, recharges, LPG &amp; pension</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/services/agriculture/" role="menuitem">
+                            Agriculture &amp; Farmer Support
+                            <span>PM-KISAN, crop insurance, land records &amp; schemes</span>
+                        </a>
+                        <a class="us-dropdown-link" href="/services/" role="menuitem">
+                            All Digital Services
+                            <span>Browse full service directory</span>
+                        </a>
+                    </div>
+                </li>
+
+                <li class="us-nav-item">
+                    <a href="/shop/" data-nav-match="shop" class="us-nav-link <%= activePath.startsWith('/shop') ? 'is-active' : '' %>" <%= activePath.startsWith('/shop') ? 'aria-current="page"' : '' %>>Online Store</a>
+                </li>
+                <li class="us-nav-item">
+                    <a href="/cards-pdf/" data-nav-match="cards-pdf" class="us-nav-link <%= activePath === '/cards-pdf/' ? 'is-active' : '' %>" <%= activePath === '/cards-pdf/' ? 'aria-current="page"' : '' %>>Card &amp; PDF Centre</a>
+                </li>
+                <li class="us-nav-item">
+                    <a href="/track/" data-nav-match="track" class="us-nav-link <%= activePath.startsWith('/track') ? 'is-active' : '' %>" <%= activePath.startsWith('/track') ? 'aria-current="page"' : '' %>>Track Application</a>
+                </li>
+                <li class="us-nav-item">
+                    <a href="/contact/" data-nav-match="contact" class="us-nav-link <%= activePath.startsWith('/contact') ? 'is-active' : '' %>" <%= activePath.startsWith('/contact') ? 'aria-current="page"' : '' %>>Contact</a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="us-header-actions">
+            <button type="button"
+                    class="us-icon-btn"
+                    id="usSearchToggle"
+                    aria-label="Toggle site search"
+                    aria-expanded="false"
+                    aria-controls="usSearchBar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20L16.2 16.2" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <a class="us-header-whatsapp"
+               href="<%= whatsappInquiryUrl('Hello User Store, I need assistance.') %>"
+               target="_blank"
+               rel="noopener noreferrer"
+               aria-label="Chat with User Store on WhatsApp">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm0 18.297c-1.484 0-2.938-.391-4.219-1.141l-.313-.188-3.125.813.844-3.047-.203-.313a8.264 8.264 0 0 1-1.266-4.453c0-4.578 3.719-8.297 8.281-8.297 4.578 0 8.297 3.719 8.297 8.297 0 4.563-3.719 8.297-8.297 8.297zm4.547-6.203c-.25-.125-1.469-.734-1.703-.813-.219-.078-.391-.125-.547.125-.172.25-.641.813-.781.969-.141.172-.297.188-.547.063-.25-.125-1.047-.391-2-1.234-.734-.656-1.234-1.469-1.375-1.719-.141-.25-.016-.391.109-.516.109-.109.25-.297.375-.438.125-.141.172-.25.25-.422.078-.172.047-.313-.016-.438-.063-.125-.547-1.328-.75-1.828-.203-.484-.406-.422-.547-.422h-.469c-.172 0-.438.063-.672.313-.219.25-.875.859-.875 2.094s.891 2.422 1.016 2.594c.125.172 1.75 2.672 4.25 3.75.594.25 1.063.406 1.422.516.594.188 1.141.156 1.563.094.484-.078 1.469-.609 1.672-1.188.203-.578.203-1.078.141-1.188-.063-.109-.219-.172-.469-.297z" />
+                </svg>
+                <span>WhatsApp</span>
+            </a>
+
+            <button type="button"
+                    class="us-menu-toggle"
+                    id="usMenuToggle"
+                    aria-label="Open navigation menu"
+                    aria-expanded="false"
+                    aria-controls="usMobileDrawer">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 7H20M4 12H20M4 17H20" stroke-linecap="round" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="us-search-bar" id="usSearchBar" aria-hidden="true">
+        <div class="us-container">
+            <form class="us-search-form" id="usHeaderSearchForm" action="/search/" method="get" role="search">
+                <div class="us-search-input-wrap" id="usHeaderSearchBox">
+                    <svg class="us-search-leading-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20L16.2 16.2" stroke-linecap="round" />
+                    </svg>
+                    <label class="us-sr-only" for="usHeaderSearchInput">Search products and services</label>
+                    <input class="us-search-input"
+                           id="usHeaderSearchInput"
+                           name="q"
+                           type="search"
+                           autocomplete="off"
+                           role="combobox"
+                           aria-autocomplete="list"
+                           aria-expanded="false"
+                           aria-controls="usSearchSuggestions"
+                           placeholder="Search products & services...">
+                    <button type="button"
+                            class="us-search-clear-btn"
+                            id="usHeaderSearchClear"
+                            aria-label="Clear search query"
+                            hidden>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M18 6L6 18M6 6L18 18" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                    <div class="us-search-suggestions"
+                         id="usSearchSuggestions"
+                         role="listbox"
+                         aria-label="Search suggestions"
+                         aria-hidden="true"></div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="us-mobile-drawer" id="usMobileDrawer" aria-hidden="true">
+        <div class="us-container">
+            <nav aria-label="Mobile navigation">
+                <ul class="us-mobile-nav-list">
+                    <li><a class="us-mobile-nav-link <%= activePath === '/' ? 'is-active' : '' %>" href="/">Home</a></li>
+                    <li>
+                        <a class="us-mobile-nav-link <%= activePath.startsWith('/services') ? 'is-active' : '' %>" href="/services/">Digital Services</a>
+                        <ul class="us-mobile-submenu">
+                            <li><a href="/services/?category=csc">CSC Government Services</a></li>
+                            <li><a href="/services/?category=rto">Driving Licence &amp; RTO</a></li>
+                            <li><a href="/services/?category=xerox">Xerox &amp; Printing</a></li>
+                            <li><a href="/services/?category=id_cards">PAN, Voter &amp; ID Card Services</a></li>
+                            <li><a href="/cards-pdf/">Online Card &amp; PDF Centre</a></li>
+                            <li><a href="/services/banking-utility/">Banking &amp; Utility Help</a></li>
+                            <li><a href="/services/agriculture/">Agriculture &amp; Farmer Support</a></li>
+                        </ul>
+                    </li>
+                    <li><a class="us-mobile-nav-link <%= activePath.startsWith('/shop') ? 'is-active' : '' %>" href="/shop/">Online Store</a></li>
+                    <li><a class="us-mobile-nav-link <%= activePath === '/cards-pdf/' ? 'is-active' : '' %>" href="/cards-pdf/">Card &amp; PDF Centre</a></li>
+                    <li><a class="us-mobile-nav-link <%= activePath.startsWith('/track') ? 'is-active' : '' %>" href="/track/">Track Application</a></li>
+                    <li><a class="us-mobile-nav-link <%= activePath.startsWith('/contact') ? 'is-active' : '' %>" href="/contact/">Contact</a></li>
+                </ul>
+            </nav>
+            <div class="us-mobile-drawer-cta">
+                <a class="us-btn us-btn-whatsapp" href="<%= site.whatsappUrl %>" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a class="us-btn us-btn-secondary" href="<%= site.phoneHref %>">Call Store</a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main>

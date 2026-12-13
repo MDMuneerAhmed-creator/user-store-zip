@@ -1,0 +1,226 @@
+<%- include('../partials/header', { title: query ? `Search: ${query} | User Store` : 'Search | User Store', currentPath: '/search/' }) %>
+
+<section class="us-page-header">
+    <div class="us-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Search</span>
+        </nav>
+
+        <div class="us-eyebrow">Unified Store &amp; Service Search</div>
+        <h1 class="us-page-title">
+            <% if (query) { %>
+                Results for "<%= query %>"
+            <% } else { %>
+                Search User Store
+            <% } %>
+        </h1>
+        <p class="us-page-subtitle">
+            <% if (query && (products.length > 0 || services.length > 0)) { %>
+                Found <strong class="us-tabular"><%= products.length %></strong> <%= products.length === 1 ? 'product' : 'products' %> and <strong class="us-tabular"><%= services.length %></strong> <%= services.length === 1 ? 'digital service' : 'digital services' %>.
+            <% } else if (query) { %>
+                No products or digital services matched "<%= query %>".
+            <% } else { %>
+                Search across stationery, electronics, electrical accessories, CSC services, driving licence assistance, and printing.
+            <% } %>
+        </p>
+
+        <div class="us-shop-toolbar">
+            <form class="us-shop-search-form" action="/search/" method="get" role="search">
+                <div class="us-search-input-wrap">
+                    <svg class="us-search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20L16.2 16.2" stroke-linecap="round" />
+                    </svg>
+                    <label class="us-sr-only" for="usUnifiedSearchInput">Search products and services</label>
+                    <input class="us-input us-shop-search-input"
+                           id="usUnifiedSearchInput"
+                           name="q"
+                           type="search"
+                           value="<%= query %>"
+                           placeholder="Search USB, A4 paper, notebook, PAN card, driving licence, printing...">
+                </div>
+                <button type="submit" class="us-btn us-btn-primary us-btn-sm">Search</button>
+                <% if (query) { %>
+                    <a class="us-text-link" href="/search/">Clear</a>
+                <% } %>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-container">
+        <% if (products.length === 0 && services.length === 0) { %>
+            <div class="us-empty-state">
+                <h3><%= query ? 'No matching products or services found' : 'Start searching across products and services' %></h3>
+                <p>
+                    <% if (query) { %>
+                        We could not find any matching items for "<%= query %>". Try another keyword or browse our store and digital service directories directly.
+                    <% } else { %>
+                        Enter a keyword above, or jump straight to our Online Store or Digital Services directory.
+                    <% } %>
+                </p>
+                <div class="us-empty-actions">
+                    <a class="us-btn us-btn-primary" href="/shop/">Browse Store</a>
+                    <a class="us-btn us-btn-secondary" href="/services/">Explore Services</a>
+                    <% if (query) { %>
+                        <a class="us-btn us-btn-secondary" href="/search/">Clear Search</a>
+                    <% } %>
+                </div>
+            </div>
+        <% } else { %>
+            <% if (products.length > 0) { %>
+                <div class="us-search-group">
+                    <div class="us-section-head">
+                        <div>
+                            <div class="us-eyebrow">Online Store</div>
+                            <h2 class="us-section-heading">Products (<span class="us-tabular"><%= products.length %></span>)</h2>
+                        </div>
+                        <a class="us-text-link" href="/shop/<%= query ? `?q=${encodeURIComponent(query)}` : '' %>">
+                            View in Online Store
+                            <span class="us-link-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </div>
+
+                    <div class="us-product-grid">
+                        <% for (const product of products) {
+                            const productPayload = JSON.stringify({
+                                id: product.id,
+                                name: product.name,
+                                categoryName: product.category.name,
+                                sku: product.sku,
+                                price: product.price,
+                                stock_quantity: product.stock_quantity,
+                                description: product.description,
+                                image_url: product.image_url || '/static/core/images/product-placeholder.svg',
+                                image_alt: product.image_alt || product.name
+                            });
+                        %>
+                            <article class="us-product-card">
+                                <button type="button"
+                                        class="us-product-media us-product-media-btn"
+                                        data-us-quick-view="<%= productPayload %>"
+                                        aria-label="Quick view <%= product.name %>">
+                                    <img src="<%= product.image_url || '/static/core/images/product-placeholder.svg' %>"
+                                         alt="<%= product.image_alt || product.name %>"
+                                         loading="lazy"
+                                         decoding="async"
+                                         referrerpolicy="no-referrer"
+                                         onerror="if(!this.dataset.usFallback){this.dataset.usFallback='1';this.src='/static/core/images/product-placeholder.svg';}">
+                                </button>
+                                <div class="us-product-body">
+                                    <div class="us-product-meta">
+                                        <%= product.category.name %><% if (product.sku) { %> · <span class="us-tabular"><%= product.sku %></span><% } %>
+                                    </div>
+                                    <h3 class="us-product-title">
+                                        <button type="button"
+                                                class="us-product-title-btn"
+                                                data-us-quick-view="<%= productPayload %>">
+                                            <%= product.name %>
+                                        </button>
+                                    </h3>
+                                    <p class="us-product-desc"><%= truncateWords(product.description, 18) %></p>
+
+                                    <div class="us-product-footer">
+                                        <div class="us-product-price-row">
+                                            <span class="us-product-price us-tabular">₹<%= product.price %></span>
+                                            <span class="us-product-stock us-tabular <%= product.stock_quantity === 0 ? 'is-low' : '' %>">
+                                                <%= product.stock_quantity > 0 ? `In stock: ${product.stock_quantity}` : 'Out of stock' %>
+                                            </span>
+                                        </div>
+                                        <div class="us-product-actions-stack">
+                                            <div class="us-product-actions">
+                                                <a class="us-btn us-btn-primary us-btn-sm"
+                                                   href="<%= productWhatsappUrl(product, 1) %>"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer">
+                                                    WhatsApp Order
+                                                </a>
+                                                <a class="us-btn us-btn-secondary us-btn-sm"
+                                                   href="<%= site.phoneHref %>"
+                                                   aria-label="Call to order <%= product.name %>">Call</a>
+                                            </div>
+                                            <button type="button"
+                                                    class="us-btn us-btn-secondary us-btn-sm us-quick-view-trigger"
+                                                    data-us-quick-view="<%= productPayload %>">
+                                                Quick View
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
+
+            <% if (services.length > 0) { %>
+                <div class="us-search-group <%= products.length > 0 ? 'us-search-group-spaced' : '' %>">
+                    <div class="us-section-head">
+                        <div>
+                            <div class="us-eyebrow">Digital Services</div>
+                            <h2 class="us-section-heading">Digital Services (<span class="us-tabular"><%= services.length %></span>)</h2>
+                        </div>
+                        <a class="us-text-link" href="/services/<%= query ? `?q=${encodeURIComponent(query)}` : '' %>">
+                            View in Digital Services
+                            <span class="us-link-arrow" aria-hidden="true">→</span>
+                        </a>
+                    </div>
+
+                    <div class="us-service-catalog-grid">
+                        <% for (const service of services) { %>
+                            <article class="us-service-detail-card">
+                                <div class="us-service-detail-meta">
+                                    <span class="us-service-detail-cat"><%= service.category.name %></span>
+                                    <span aria-hidden="true">·</span>
+                                    <span><%= service.processing_mode_display %></span>
+                                </div>
+                                <h3>
+                                    <% if (service.detailHref) { %>
+                                        <a class="us-service-title-link" href="<%= service.detailHref %>"><%= service.name %></a>
+                                    <% } else { %>
+                                        <%= service.name %>
+                                    <% } %>
+                                </h3>
+                                <p class="us-service-detail-desc">
+                                    <%= service.description || 'Contact User Store for guided assistance with this service.' %>
+                                </p>
+
+                                <% if (service.required_documents) { %>
+                                    <div class="us-service-docs">
+                                        <strong>Typically required documents</strong>
+                                        <span><%= service.required_documents %></span>
+                                    </div>
+                                <% } %>
+
+                                <div class="us-service-detail-footer">
+                                    <div>
+                                        <span class="us-fee-label"><%= service.indicative_fee ? 'Indicative fee' : 'Store assistance' %></span>
+                                        <span class="us-fee-value <%= service.indicative_fee ? 'us-tabular' : 'us-fee-value-note' %>"><%= formatServicePrice(service) %></span>
+                                    </div>
+                                    <div class="us-service-card-actions">
+                                        <% if (service.detailHref) { %>
+                                            <a class="us-btn us-btn-secondary us-btn-sm" href="<%= service.detailHref %>">View Details</a>
+                                        <% } %>
+                                        <a class="us-btn us-btn-primary us-btn-sm"
+                                           href="<%= service.detailHref ? cscWhatsappUrl(service.name) : whatsappInquiryUrl(`Hello User Store, I need assistance with: ${service.name}${service.indicative_fee ? ` (Indicative fee ₹${service.indicative_fee})` : ''}`) %>"
+                                           target="_blank"
+                                           rel="noopener noreferrer">
+                                            <%= service.detailHref ? 'WhatsApp' : 'Enquire on WhatsApp' %>
+                                        </a>
+                                    </div>
+                                </div>
+                            </article>
+                        <% } %>
+                    </div>
+                </div>
+            <% } %>
+        <% } %>
+    </div>
+</section>
+
+<%- include('../partials/quick_view_modal') %>
+
+<%- include('../partials/footer') %>

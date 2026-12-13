@@ -1,0 +1,20 @@
+<%- include('../partials/header', { title: 'Page Not Found | User Store', currentPath: '' }) %>
+
+<section class="us-error-page">
+    <div class="us-container">
+        <div class="us-error-card">
+            <div class="us-error-code us-tabular">404</div>
+            <h1>Page not found</h1>
+            <p>
+                The page you are looking for may have moved or does not exist. Return to the homepage or browse our available services.
+            </p>
+            <div class="us-error-actions">
+                <a class="us-btn us-btn-primary" href="/">Return Home</a>
+                <a class="us-btn us-btn-secondary" href="/services/">Browse Services</a>
+                <a class="us-btn us-btn-secondary" href="/contact/">Contact Support</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

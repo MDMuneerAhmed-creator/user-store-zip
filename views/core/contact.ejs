@@ -1,0 +1,408 @@
+<%- include('../partials/header', { title: 'Contact Us | User Store', currentPath: '/contact/' }) %>
+<%
+  const defaultWhatsappPreview = [
+    'Hello User Store,',
+    '',
+    'I would like assistance with the following enquiry.',
+    '',
+    'Category: General Enquiry',
+    '',
+    'Please guide me on the next steps.',
+    '',
+    'Thank you.'
+  ].join('\n');
+%>
+
+<section class="us-page-header">
+    <div class="us-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Contact</span>
+        </nav>
+
+        <div class="us-eyebrow">Customer Support &amp; Store Desk</div>
+        <h1 class="us-page-title">Get in Touch</h1>
+        <p class="us-page-subtitle">
+            Need help with government services, printing, online applications or store products? We're here to help.
+        </p>
+
+        <!-- Four Contact Method Cards -->
+        <div class="us-contact-methods-grid" aria-label="Contact methods">
+            <article class="us-contact-method-card">
+                <div class="us-contact-method-top">
+                    <span class="us-csc-icon-tile" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <h2>Call Us</h2>
+                </div>
+                <p class="us-contact-method-value us-tabular"><%= contact.phoneDisplay %></p>
+                <p class="us-contact-method-note">Speak directly with <%= contact.businessName %> for document checklists or product availability.</p>
+                <div class="us-contact-method-actions">
+                    <a class="us-btn us-btn-secondary us-btn-sm" href="<%= contact.phoneHref %>">Call <%= contact.phoneDisplay %></a>
+                </div>
+            </article>
+
+            <article class="us-contact-method-card">
+                <div class="us-contact-method-top">
+                    <span class="us-csc-icon-tile us-contact-icon-whatsapp" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm0 18.297c-1.484 0-2.938-.391-4.219-1.141l-.313-.188-3.125.813.844-3.047-.203-.313a8.264 8.264 0 0 1-1.266-4.453c0-4.578 3.719-8.297 8.281-8.297 4.578 0 8.297 3.719 8.297 8.297 0 4.563-3.719 8.297-8.297 8.297zm4.547-6.203c-.25-.125-1.469-.734-1.703-.813-.219-.078-.391-.125-.547.125-.172.25-.641.813-.781.969-.141.172-.297.188-.547.063-.25-.125-1.047-.391-2-1.234-.734-.656-1.234-1.469-1.375-1.719-.141-.25-.016-.391.109-.516.109-.109.25-.297.375-.438.125-.141.172-.25.25-.422.078-.172.047-.313-.016-.438-.063-.125-.547-1.328-.75-1.828-.203-.484-.406-.422-.547-.422h-.469c-.172 0-.438.063-.672.313-.219.25-.875.859-.875 2.094s.891 2.422 1.016 2.594c.125.172 1.75 2.672 4.25 3.75.594.25 1.063.406 1.422.516.594.188 1.141.156 1.563.094.484-.078 1.469-.609 1.672-1.188.203-.578.203-1.078.141-1.188-.063-.109-.219-.172-.469-.297z" />
+                        </svg>
+                    </span>
+                    <h2>WhatsApp Us</h2>
+                </div>
+                <p class="us-contact-method-value us-tabular"><%= contact.whatsappDisplay %></p>
+                <p class="us-contact-method-note">Quick guidance for printing, online services, tracking, and store enquiries.</p>
+                <div class="us-contact-method-actions">
+                    <a class="us-btn us-btn-whatsapp us-btn-sm"
+                       href="<%= whatsappInquiryUrl('Hello User Store, I would like assistance with a service or store enquiry.') %>"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Chat on WhatsApp
+                    </a>
+                </div>
+            </article>
+
+            <article class="us-contact-method-card">
+                <div class="us-contact-method-top">
+                    <span class="us-csc-icon-tile" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="2" y="4" width="20" height="16" rx="2" />
+                            <path d="M22 7L12 13L2 7" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <h2>Email Us</h2>
+                </div>
+                <p class="us-contact-method-value"><%= contact.email %></p>
+                <p class="us-contact-method-note">Send written store or service queries directly to our verified inbox.</p>
+                <div class="us-contact-method-actions">
+                    <a class="us-btn us-btn-secondary us-btn-sm" href="<%= contact.emailHref %>">Send Email</a>
+                </div>
+            </article>
+
+            <article class="us-contact-method-card">
+                <div class="us-contact-method-top">
+                    <span class="us-csc-icon-tile" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M12 21s-7-5.6-7-11.2a7 7 0 1 1 14 0C19 15.4 12 21 12 21z" stroke-linecap="round" stroke-linejoin="round" />
+                            <circle cx="12" cy="9.8" r="2.5" />
+                        </svg>
+                    </span>
+                    <h2>Visit Our Store</h2>
+                </div>
+                <% if (contact.physicalAddress.verified && contact.physicalAddress.fullAddress) { %>
+                    <p class="us-contact-method-value"><%= contact.physicalAddress.fullAddress %></p>
+                <% } else { %>
+                    <p class="us-contact-method-note"><strong><%= contact.physicalAddress.fallbackText %></strong></p>
+                <% } %>
+                <% if (contact.businessHours.verified && contact.businessHours.mondayToSaturday) { %>
+                    <p class="us-contact-method-note"><%= contact.businessHours.mondayToSaturday %></p>
+                <% } else { %>
+                    <p class="us-contact-method-note"><%= contact.businessHours.fallbackText %></p>
+                <% } %>
+                <div class="us-contact-method-actions">
+                    <% if (contact.googleMaps.verified && contact.googleMaps.destinationUrl) { %>
+                        <a class="us-btn us-btn-secondary us-btn-sm"
+                           href="<%= contact.googleMaps.destinationUrl %>"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            Get Directions
+                        </a>
+                    <% } else { %>
+                        <a class="us-btn us-btn-secondary us-btn-sm"
+                           href="<%= whatsappInquiryUrl('Hello User Store, please share the physical store location and today\'s opening hours.') %>"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            Ask for Location
+                        </a>
+                    <% } %>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- Main Two-Column Section: Customer Enquiry + Store Info -->
+<section class="us-section">
+    <div class="us-container">
+        <div class="us-contact-main-grid">
+            <!-- Left Column: WhatsApp Enquiry Builder -->
+            <article class="us-contact-panel" aria-labelledby="heading-enquiry-form">
+                <div class="us-eyebrow">WhatsApp Enquiry Builder</div>
+                <h2 class="us-contact-panel-title" id="heading-enquiry-form">How Can We Help You?</h2>
+                <p class="us-contact-panel-desc">
+                    Choose an enquiry category, optionally select a service, and write a short question. Review the generated message and continue safely on WhatsApp.
+                </p>
+
+                <div class="us-track-safety-notice" role="note" aria-label="Enquiry privacy notice">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <div>
+                        <strong>Privacy &amp; Data Safety Notice</strong>
+                        <span><%= privacyNotice %></span>
+                    </div>
+                </div>
+
+                <form class="us-contact-form"
+                      id="usContactEnquiryForm"
+                      data-whatsapp-number="<%= contact.whatsappNumber %>"
+                      novalidate>
+                    <div class="us-contact-field">
+                        <label for="usContactCategorySelect">Enquiry Category <span aria-hidden="true">*</span></label>
+                        <select class="us-select" id="usContactCategorySelect" name="category" required>
+                            <option value="">-- Select Enquiry Category --</option>
+                            <% for (const cat of enquiryCatalog) { %>
+                                <option value="<%= cat.code %>" <%= defaultCategoryCode === cat.code ? 'selected' : '' %>>
+                                    <%= cat.label %>
+                                </option>
+                            <% } %>
+                        </select>
+                    </div>
+
+                    <div class="us-contact-field" id="usContactServiceWrap" <%= activeCategoryObj && activeCategoryObj.supportsServiceSelection ? '' : 'hidden' %>>
+                        <label for="usContactServiceSelect">Select Service (Optional)</label>
+                        <select class="us-select" id="usContactServiceSelect" name="service">
+                            <option value="">All / General enquiry in this category</option>
+                            <% if (activeCategoryObj && activeCategoryObj.services) {
+                                for (const svc of activeCategoryObj.services) { %>
+                                    <option value="<%= svc.slug %>"><%= svc.name %></option>
+                            <%  }
+                            } %>
+                        </select>
+                    </div>
+
+                    <div class="us-contact-field">
+                        <div class="us-contact-label-row">
+                            <label for="usContactMessageInput">Short Enquiry Message (Optional)</label>
+                            <span class="us-contact-char-count us-tabular" id="usContactCharCount">0 / <%= maxMessageLength %></span>
+                        </div>
+                        <textarea class="us-input us-textarea"
+                                  id="usContactMessageInput"
+                                  name="message"
+                                  rows="4"
+                                  maxlength="<%= maxMessageLength %>"
+                                  placeholder="Example: I would like to know printing charges for 50 black-and-white pages or required documents for a service."></textarea>
+                    </div>
+
+                    <p class="us-form-error" id="usContactFormError" role="alert" hidden></p>
+
+                    <div class="us-contact-preview-wrap" aria-live="polite">
+                        <div class="us-contact-preview-head">
+                            <strong>WhatsApp Message Review</strong>
+                            <span>Generated locally in your browser — not stored on any server</span>
+                        </div>
+                        <pre class="us-contact-preview-box" id="usContactMessagePreview"><%= initialWhatsappPreview || defaultWhatsappPreview %></pre>
+                    </div>
+
+                    <div class="us-contact-form-actions">
+                        <a class="us-btn us-btn-whatsapp"
+                           id="usContactWhatsappSubmit"
+                           href="<%= initialWhatsappUrl %>"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm0 18.297c-1.484 0-2.938-.391-4.219-1.141l-.313-.188-3.125.813.844-3.047-.203-.313a8.264 8.264 0 0 1-1.266-4.453c0-4.578 3.719-8.297 8.281-8.297 4.578 0 8.297 3.719 8.297 8.297 0 4.563-3.719 8.297-8.297 8.297zm4.547-6.203c-.25-.125-1.469-.734-1.703-.813-.219-.078-.391-.125-.547.125-.172.25-.641.813-.781.969-.141.172-.297.188-.547.063-.25-.125-1.047-.391-2-1.234-.734-.656-1.234-1.469-1.375-1.719-.141-.25-.016-.391.109-.516.109-.109.25-.297.375-.438.125-.141.172-.25.25-.422.078-.172.047-.313-.016-.438-.063-.125-.547-1.328-.75-1.828-.203-.484-.406-.422-.547-.422h-.469c-.172 0-.438.063-.672.313-.219.25-.875.859-.875 2.094s.891 2.422 1.016 2.594c.125.172 1.75 2.672 4.25 3.75.594.25 1.063.406 1.422.516.594.188 1.141.156 1.563.094.484-.078 1.469-.609 1.672-1.188.203-.578.203-1.078.141-1.188-.063-.109-.219-.172-.469-.297z"/>
+                            </svg>
+                            Continue on WhatsApp
+                        </a>
+                        <button type="button" class="us-btn us-btn-secondary" id="usContactFormReset">Reset</button>
+                    </div>
+                </form>
+
+                <script type="application/json" id="usContactCatalogData"><%- JSON.stringify(enquiryCatalog).replace(/</g, '\\u003c') %></script>
+            </article>
+
+            <!-- Right Column: Store Location, Hours & Social Media -->
+            <aside class="us-contact-sidebar">
+                <!-- Store Location & Directions -->
+                <article class="us-contact-info-card" aria-labelledby="heading-store-location">
+                    <div class="us-eyebrow">Location &amp; Directions</div>
+                    <h2 id="heading-store-location">Store Address</h2>
+
+                    <% if (contact.physicalAddress.verified && contact.physicalAddress.fullAddress) { %>
+                        <p class="us-contact-info-primary"><%= contact.physicalAddress.fullAddress %></p>
+                        <% if (contact.googleMaps.verified && contact.googleMaps.destinationUrl) { %>
+                            <div class="us-contact-info-actions">
+                                <a class="us-btn us-btn-primary us-btn-sm"
+                                   href="<%= contact.googleMaps.destinationUrl %>"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+                                    Get Directions
+                                </a>
+                            </div>
+                        <% } %>
+                        <% if (contact.googleMaps.verified && contact.googleMaps.embedUrl) { %>
+                            <div class="us-contact-map-wrap">
+                                <iframe src="<%= contact.googleMaps.embedUrl %>"
+                                        title="User Store Map Location"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer-when-downgrade"></iframe>
+                            </div>
+                        <% } %>
+                    <% } else { %>
+                        <p class="us-contact-info-copy">
+                            <%= contact.physicalAddress.fallbackText %>
+                        </p>
+                        <div class="us-contact-info-actions">
+                            <a class="us-btn us-btn-whatsapp us-btn-sm"
+                               href="<%= whatsappInquiryUrl('Hello User Store, could you share your physical store address and directions?') %>"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                Get Location on WhatsApp
+                            </a>
+                            <a class="us-btn us-btn-secondary us-btn-sm" href="<%= contact.phoneHref %>">
+                                Call <%= contact.phoneDisplay %>
+                            </a>
+                        </div>
+                    <% } %>
+                </article>
+
+                <!-- Business Hours -->
+                <article class="us-contact-info-card" aria-labelledby="heading-business-hours">
+                    <div class="us-eyebrow">Opening Schedule</div>
+                    <h2 id="heading-business-hours">Business Hours</h2>
+
+                    <% if (contact.businessHours.verified) { %>
+                        <dl class="us-contact-hours-list">
+                            <% if (contact.businessHours.mondayToSaturday) { %>
+                                <div class="us-contact-hours-row">
+                                    <dt>Monday – Saturday</dt>
+                                    <dd class="us-tabular"><%= contact.businessHours.mondayToSaturday %></dd>
+                                </div>
+                            <% } %>
+                            <% if (contact.businessHours.sunday) { %>
+                                <div class="us-contact-hours-row">
+                                    <dt>Sunday</dt>
+                                    <dd class="us-tabular"><%= contact.businessHours.sunday %></dd>
+                                </div>
+                            <% } %>
+                            <% if (contact.businessHours.publicHolidays) { %>
+                                <div class="us-contact-hours-row">
+                                    <dt>Public Holidays</dt>
+                                    <dd><%= contact.businessHours.publicHolidays %></dd>
+                                </div>
+                            <% } %>
+                            <% if (contact.businessHours.specialHours) { %>
+                                <div class="us-contact-hours-row">
+                                    <dt>Special Hours</dt>
+                                    <dd><%= contact.businessHours.specialHours %></dd>
+                                </div>
+                            <% } %>
+                        </dl>
+                    <% } else { %>
+                        <p class="us-contact-info-copy">
+                            <%= contact.businessHours.fallbackText %>
+                        </p>
+                        <div class="us-contact-info-actions">
+                            <a class="us-text-link"
+                               href="<%= whatsappInquiryUrl('Hello User Store, what are today\'s opening hours?') %>"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                <span>Confirm today's hours on WhatsApp</span>
+                                <span class="us-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                    <% } %>
+                </article>
+
+                <!-- Social Media Integration -->
+                <article class="us-contact-info-card" aria-labelledby="heading-social-connect">
+                    <div class="us-eyebrow">Official Social Profile</div>
+                    <h2 id="heading-social-connect">Connect with <%= contact.businessName %></h2>
+                    <p class="us-contact-info-copy">
+                        Follow our verified social profile for store updates and local service announcements.
+                    </p>
+                    <div class="us-contact-social-list">
+                        <% for (const social of contact.socialLinks) {
+                            if (!social.verified) continue;
+                        %>
+                            <a class="us-contact-social-item"
+                               href="<%= social.url %>"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                <span class="us-contact-social-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <rect x="2" y="2" width="20" height="20" rx="5" />
+                                        <circle cx="12" cy="12" r="4" />
+                                        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                                    </svg>
+                                </span>
+                                <span class="us-contact-social-meta">
+                                    <strong><%= social.label %></strong>
+                                    <span><%= social.handle %></span>
+                                </span>
+                                <span class="us-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        <% } %>
+                    </div>
+                </article>
+            </aside>
+        </div>
+
+        <!-- Quick Navigation -->
+        <section class="us-contact-quick-section" aria-labelledby="heading-quick-nav">
+            <div class="us-eyebrow">Helpful Shortcuts</div>
+            <h2 class="us-section-heading" id="heading-quick-nav">Looking for Something Specific?</h2>
+            <div class="us-contact-quick-grid">
+                <% for (const item of quickLinks) { %>
+                    <a class="us-contact-quick-card" href="<%= item.href %>">
+                        <div>
+                            <h3><%= item.label %></h3>
+                            <p><%= item.description %></p>
+                        </div>
+                        <span class="us-link-arrow" aria-hidden="true">→</span>
+                    </a>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- Frequently Asked Questions -->
+        <section class="us-track-faq-section" aria-labelledby="heading-contact-faqs">
+            <div class="us-eyebrow">Common Questions</div>
+            <h2 class="us-section-heading" id="heading-contact-faqs">Frequently Asked Questions</h2>
+
+            <div class="us-faq-list" id="usContactFaqList">
+                <% contactFaqs.forEach((faq, idx) => { %>
+                    <div class="us-faq-item">
+                        <h3 class="us-faq-heading">
+                            <button type="button"
+                                    class="us-faq-trigger"
+                                    id="usContactFaqBtn-<%= idx %>"
+                                    aria-expanded="false"
+                                    aria-controls="usContactFaqPanel-<%= idx %>">
+                                <span><%= faq.question %></span>
+                                <svg class="us-faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </button>
+                        </h3>
+                        <div class="us-faq-panel"
+                             id="usContactFaqPanel-<%= idx %>"
+                             role="region"
+                             aria-labelledby="usContactFaqBtn-<%= idx %>"
+                             aria-hidden="true">
+                            <div class="us-faq-panel-inner">
+                                <p>
+                                    <%= faq.answer %>
+                                    <% if (faq.linkHref && faq.linkLabel) { %>
+                                        <a class="us-text-link us-contact-faq-inline-link" href="<%= faq.linkHref %>">
+                                            <span><%= faq.linkLabel %></span>
+                                            <span class="us-link-arrow" aria-hidden="true">→</span>
+                                        </a>
+                                    <% } %>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </section>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

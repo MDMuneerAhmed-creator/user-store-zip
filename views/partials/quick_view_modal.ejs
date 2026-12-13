@@ -1,0 +1,58 @@
+<!-- PRODUCT QUICK VIEW MODAL -->
+<div class="us-modal-backdrop" id="usQuickViewModal" role="dialog" aria-modal="true" aria-labelledby="usQuickViewTitle" aria-hidden="true">
+    <div class="us-modal-dialog" role="document">
+        <button type="button" class="us-modal-close" id="usQuickViewClose" aria-label="Close product quick view">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M18 6L6 18M6 6L18 18" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+        </button>
+
+        <div class="us-modal-grid">
+            <div class="us-modal-media">
+                <img id="usQuickViewImage"
+                     src="/static/core/images/product-placeholder.svg"
+                     alt=""
+                     referrerpolicy="no-referrer">
+            </div>
+
+            <div class="us-modal-body">
+                <div class="us-product-meta" id="usQuickViewMeta"></div>
+                <h2 class="us-modal-title" id="usQuickViewTitle"></h2>
+                <p class="us-modal-desc" id="usQuickViewDescription"></p>
+
+                <div class="us-modal-price-row">
+                    <span class="us-modal-price us-tabular" id="usQuickViewPrice"></span>
+                    <span class="us-product-stock us-tabular" id="usQuickViewStock"></span>
+                </div>
+
+                <div class="us-qty-row">
+                    <label class="us-field-label" for="usQuickViewQtyInput">Quantity</label>
+                    <div class="us-qty-stepper">
+                        <button type="button" class="us-qty-btn" id="usQuickViewQtyMinus" aria-label="Decrease quantity">−</button>
+                        <input class="us-qty-input us-tabular"
+                               id="usQuickViewQtyInput"
+                               type="number"
+                               min="1"
+                               max="99"
+                               value="1"
+                               inputmode="numeric">
+                        <button type="button" class="us-qty-btn" id="usQuickViewQtyPlus" aria-label="Increase quantity">+</button>
+                    </div>
+                </div>
+
+                <div class="us-modal-actions">
+                    <a class="us-btn us-btn-whatsapp"
+                       id="usQuickViewWhatsapp"
+                       href="#"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Order on WhatsApp
+                    </a>
+                    <a class="us-btn us-btn-secondary" id="usQuickViewCall" href="<%= site.phoneHref %>">
+                        Call to Order
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
