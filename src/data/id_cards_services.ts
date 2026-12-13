@@ -395,11 +395,6 @@ export const idCardsServicesList: IdCardsServiceDetail[] = [
       url: "https://voters.eci.gov.in/",
       authority: "Election Commission of India",
     },
-    secondaryPortal: {
-      label: "National Voters' Service Portal (NVSP)",
-      url: "https://www.nvsp.in/",
-      authority: "Election Commission of India",
-    },
     faqs: [
       {
         question: "Who is eligible to register for a new Voter ID?",

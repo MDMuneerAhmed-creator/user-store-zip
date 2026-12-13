@@ -1,0 +1,20 @@
+<%- include('../partials/header', { title: 'Something Went Wrong | User Store', currentPath: '' }) %>
+
+<section class="us-error-page">
+    <div class="us-container">
+        <div class="us-error-card">
+            <div class="us-error-code us-tabular">500</div>
+            <h1>Unexpected server error</h1>
+            <p>
+                Something went wrong while loading this page. Please try again, return to the homepage, or contact User Store directly for assistance.
+            </p>
+            <div class="us-error-actions">
+                <a class="us-btn us-btn-primary" href="/">Return Home</a>
+                <a class="us-btn us-btn-secondary" href="/services/">Browse Services</a>
+                <a class="us-btn us-btn-secondary" href="/contact/">Contact Support</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

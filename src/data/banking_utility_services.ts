@@ -1992,7 +1992,7 @@ export const bankingUtilityServicesList: BankingUtilityServiceDetail[] = [
 // Kept strictly unpublished (is_active: false) until formal banking correspondent / licensing approval.
 export const proposedBankingUtilityCatalogEntries: BankingUtilityServiceDetail[] = [
   {
-    id: 931,
+    id: 961,
     slug: "aeps-cash-service",
     name: "Aadhaar Enabled Payment System (AePS) Assistance",
     shortTitle: "AePS Cash Service",
@@ -2024,7 +2024,7 @@ export const proposedBankingUtilityCatalogEntries: BankingUtilityServiceDetail[]
     is_active: false,
   },
   {
-    id: 932,
+    id: 962,
     slug: "micro-atm-service",
     name: "Micro-ATM Card Swiping Service",
     shortTitle: "Micro-ATM Service",
@@ -2056,7 +2056,7 @@ export const proposedBankingUtilityCatalogEntries: BankingUtilityServiceDetail[]
     is_active: false,
   },
   {
-    id: 933,
+    id: 963,
     slug: "loan-application-processing",
     name: "Personal & Mudra Loan Processing",
     shortTitle: "Loan Processing Help",

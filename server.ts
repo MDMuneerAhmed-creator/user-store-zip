@@ -1,5 +1,5 @@
 import "dotenv/config";
-import express, { Request, Response } from "express";
+import express, { NextFunction, Request, Response } from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -103,8 +103,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
-const HOST = "0.0.0.0";
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
 
 const viewsDir = path.join(
   __dirname.endsWith(`${path.sep}dist`) ? path.dirname(__dirname) : __dirname,
@@ -115,12 +115,80 @@ const publicDir = path.join(
   "public",
 );
 
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 app.set("views", viewsDir);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(publicDir));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: https:",
+  "connect-src 'self'",
+  "frame-ancestors *",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=()",
+  );
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+
+  const configuredBase = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  const hostHeader = req.get("host");
+  const requestOrigin = hostHeader ? `${req.protocol}://${hostHeader}` : "";
+  const baseUrl = configuredBase || requestOrigin;
+  const cleanPath = req.path || "/";
+  res.locals.canonicalUrl =
+    baseUrl && !cleanPath.startsWith("/api/") ? `${baseUrl}${cleanPath}` : "";
+  res.locals.ogImageUrl = baseUrl
+    ? `${baseUrl}/static/core/images/hero-user-store-seamless.webp?v=4`
+    : "/static/core/images/hero-user-store-seamless.webp?v=4";
+
+  const schemaGraph = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Store",
+        name: VERIFIED_CONTACT_INFO.businessName,
+        alternateName: VERIFIED_CONTACT_INFO.tagline,
+        description:
+          "Local destination for CSC government services, driving licence assistance, printing, electronics and everyday shopping.",
+        ...(baseUrl ? { url: `${baseUrl}/` } : {}),
+        telephone: VERIFIED_CONTACT_INFO.phoneDisplay,
+        email: VERIFIED_CONTACT_INFO.email,
+        sameAs: VERIFIED_CONTACT_INFO.socialLinks.map((s) => s.url),
+      },
+      {
+        "@type": "WebSite",
+        name: VERIFIED_CONTACT_INFO.businessName,
+        ...(baseUrl ? { url: `${baseUrl}/` } : {}),
+      },
+    ],
+  };
+  res.locals.structuredDataJson = JSON.stringify(schemaGraph).replace(/</g, "\\u003c");
+  next();
+});
+
+app.use(
+  express.static(publicDir, {
+    maxAge: "7d",
+    etag: true,
+    lastModified: true,
+  }),
+);
 
 app.locals.site = siteConfig;
 app.locals.contact = VERIFIED_CONTACT_INFO;
@@ -156,14 +224,33 @@ app.locals.hubWhatsappUrl = (basePath: string, serviceName: string): string => {
   return buildCscWhatsappUrl(siteConfig.whatsappNumber, serviceName);
 };
 
+const VERIFIED_PORTAL_ORIGINS = new Set<string>(
+  OFFICIAL_PORTALS_REGISTRY.filter(
+    (p) =>
+      p.verificationStatus === "VERIFIED_WORKING" ||
+      p.verificationStatus === "VERIFIED_RESTRICTED",
+  ).map((p) => new URL(p.url).origin),
+);
+
 app.locals.isPortalActionAvailable = (portalUrl?: string): boolean => {
   if (!portalUrl) return false;
-  const record = OFFICIAL_PORTALS_REGISTRY.find((p) => p.url === portalUrl);
-  if (!record) return true;
-  return (
-    record.verificationStatus === "VERIFIED_WORKING" ||
-    record.verificationStatus === "VERIFIED_RESTRICTED"
-  );
+  const trimmed = portalUrl.trim();
+  if (trimmed.startsWith("/")) return true;
+  if (trimmed.startsWith("https://wa.me/")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+    const exact = OFFICIAL_PORTALS_REGISTRY.find((p) => p.url === trimmed);
+    if (exact) {
+      return (
+        exact.verificationStatus === "VERIFIED_WORKING" ||
+        exact.verificationStatus === "VERIFIED_RESTRICTED"
+      );
+    }
+    return VERIFIED_PORTAL_ORIGINS.has(parsed.origin);
+  } catch {
+    return false;
+  }
 };
 
 app.locals.formatServicePrice = (service: Service): string => {
@@ -522,7 +609,7 @@ const ID_CARDS_LANDING_HUB = {
   currentPath: "/services/id-cards/",
   basePath: "/services/id-cards/",
   hubTitle: "PAN, Voter & ID Cards",
-  eyebrow: "Protean, NVSP & UIDAI Assistance",
+  eyebrow: "Protean, Voter ECI & UIDAI Assistance",
   heading: "PAN, Voter & ID Cards Services",
   subtitle:
     "Guided document preparation, Form 49A/CSF, Form 6/8 voter registration, e-EPIC download, and UIDAI e-Aadhaar & PVC card ordering assistance at User Store.",
@@ -539,7 +626,7 @@ const ID_CARDS_LANDING_HUB = {
   allLabel: "View All ID Services",
   whatsappFallbackTopic: "PAN, Voter & ID Cards Services",
   disclaimerText:
-    "User Store provides guided document checklist verification, scanning, and online portal assistance (Protean/UTIITSL, NVSP, UIDAI). Statutory government fees (such as ₹107 for PAN or ₹50 for Aadhaar PVC) and final approvals are governed strictly by Income Tax Department, Election Commission of India, and UIDAI. User Store is not an authorized Aadhaar enrolment centre. Never share banking passwords, PINs, or OTPs over chat.",
+    "User Store provides guided document checklist verification, scanning, and online portal assistance (Protean/UTIITSL, Voter ECI, UIDAI). Statutory government fees (such as ₹107 for PAN or ₹50 for Aadhaar PVC) and final approvals are governed strictly by Income Tax Department, Election Commission of India, and UIDAI. User Store is not an authorized Aadhaar enrolment centre. Never share banking passwords, PINs, or OTPs over chat.",
 };
 
 const ID_CARDS_DETAIL_HUB = {
@@ -1048,21 +1135,6 @@ app.get("/shop/", (req: Request, res: Response) => {
   });
 });
 
-// Online Card & PDF Centre (public informational & service showcase page)
-app.get("/cards-pdf/", (_req: Request, res: Response) => {
-  const cardServices = servicesList.filter(
-    (s) =>
-      s.is_active &&
-      (s.category.code === "cards" ||
-        s.category.code === "id_cards" ||
-        s.category.code === "xerox"),
-  );
-  res.render("services/cards_pdf", {
-    currentPath: "/cards-pdf/",
-    cardServices,
-  });
-});
-
 const TRACKING_DETAIL_HUB = {
   basePath: "/track/",
   hubTitle: "Track Application",
@@ -1190,13 +1262,114 @@ app.all(/^\/admin(\/.*)?$/, (_req: Request, res: Response) => {
   res.status(501).json({ error: "Not yet migrated" });
 });
 
+// Robots.txt for search engine crawling guidance
+app.get("/robots.txt", (req: Request, res: Response) => {
+  const configuredBase = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  const hostHeader = req.get("host");
+  const baseUrl = configuredBase || (hostHeader ? `${req.protocol}://${hostHeader}` : "");
+  const lines = [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /api/",
+    "Disallow: /admin/",
+    "Disallow: /payments/",
+    "Disallow: /search/",
+  ];
+  if (baseUrl) {
+    lines.push(`Sitemap: ${baseUrl}/sitemap.xml`);
+  }
+  res.type("text/plain").send(`${lines.join("\n")}\n`);
+});
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+// Dynamic Sitemap XML covering active hubs, store, tracking, contact, and detail routes
+app.get("/sitemap.xml", (req: Request, res: Response) => {
+  const configuredBase = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  const hostHeader = req.get("host");
+  const baseUrl =
+    configuredBase ||
+    (hostHeader ? `${req.protocol}://${hostHeader}` : "http://127.0.0.1:3000");
+
+  const pathSet = new Set<string>([
+    "/",
+    "/services/",
+    "/services/csc/",
+    "/services/rto/",
+    "/services/id-cards/",
+    "/services/printing/",
+    "/services/card-pdf/",
+    "/services/banking-utility/",
+    "/services/agriculture/",
+    "/shop/",
+    "/track/",
+    "/contact/",
+  ]);
+
+  for (const s of getActiveCscServices()) pathSet.add(`/services/csc/${s.slug}/`);
+  for (const s of getActiveRtoServices()) pathSet.add(`/services/rto/${s.slug}/`);
+  for (const s of getActiveIdCardsServices()) pathSet.add(`/services/id-cards/${s.slug}/`);
+  for (const s of getActivePrintingServices()) pathSet.add(`/services/printing/${s.slug}/`);
+  for (const s of getActiveCardPdfServices()) {
+    if (!s.isExistingReference) pathSet.add(`/services/card-pdf/${s.slug}/`);
+  }
+  for (const s of getActiveBankingUtilityServices()) {
+    pathSet.add(`/services/banking-utility/${s.slug}/`);
+  }
+  for (const s of getActiveAgricultureServices()) {
+    pathSet.add(`/services/agriculture/${s.slug}/`);
+  }
+  for (const s of getActiveTrackingServices()) {
+    if (!s.isExistingReference) pathSet.add(`/track/${s.slug}/`);
+  }
+
+  const urlsXml = Array.from(pathSet)
+    .map(
+      (routePath) =>
+        `  <url>\n    <loc>${escapeXml(`${baseUrl}${routePath}`)}</loc>\n  </url>`,
+    )
+    .join("\n");
+
+  res
+    .type("application/xml")
+    .send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>\n`,
+    );
+});
+
 // Branded 404 page
 app.use((req: Request, res: Response) => {
+  if (req.path.startsWith("/api/")) {
+    res.status(404).json({ error: "Endpoint not found" });
+    return;
+  }
   res.status(404).render("errors/404", {
     currentPath: req.path,
   });
 });
 
-app.listen(PORT, HOST, () => {
-  console.log(`User Store server listening on http://${HOST}:${PORT}`);
+// Branded 500 error page (never leaks stack traces)
+app.use((_err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  if (req.path.startsWith("/api/")) {
+    res.status(500).json({ error: "Internal server error" });
+    return;
+  }
+  res.status(500).render("errors/500", {
+    currentPath: "",
+  });
 });
+
+export { app };
+
+if (process.env.USER_STORE_DISABLE_LISTEN !== "1") {
+  app.listen(PORT, HOST, () => {
+    console.log(`User Store server listening on http://${HOST}:${PORT}`);
+  });
+}

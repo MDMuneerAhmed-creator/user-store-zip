@@ -5,7 +5,7 @@
         <div class="us-footer-top">
             <div class="us-footer-brand-col">
                 <a class="us-footer-brand" href="/">
-                    <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" referrerpolicy="no-referrer">
+                    <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="38" height="38" referrerpolicy="no-referrer">
                     <span class="us-footer-brand-text">
                         <strong>User Store.</strong>
                         <small>Aapki Apni Dukan.</small>
@@ -45,7 +45,7 @@
                     <ul class="us-footer-list">
                         <li><a href="/services/?category=csc">CSC Government Services</a></li>
                         <li><a href="/services/?category=rto">Driving Licence &amp; RTO</a></li>
-                        <li><a href="/cards-pdf/">Card &amp; PDF Centre</a></li>
+                        <li><a href="/services/card-pdf/">Card &amp; PDF Centre</a></li>
                         <li><a href="/services/?category=xerox">Xerox &amp; Printing</a></li>
                         <li><a href="/services/?category=id_cards">PAN, Voter &amp; ID Cards</a></li>
                         <li><a href="/services/?category=banking">Banking &amp; Utility Help</a></li>
@@ -120,9 +120,9 @@
         if (path.startsWith("/contact")) return "contact";
         if (path === "/" && hash === "#contact-assistance") return "contact";
         if (path === "/") return "home";
+        if (path.startsWith("/services/card-pdf") || path.startsWith("/cards-pdf")) return "cards-pdf";
         if (path.startsWith("/services")) return "services";
         if (path.startsWith("/shop")) return "shop";
-        if (path.startsWith("/cards-pdf")) return "cards-pdf";
         if (path.startsWith("/track")) return "track";
         return "";
     }
@@ -273,9 +273,20 @@
     function updateQuickViewQuantity(nextQty) {
         const els = getQuickViewElements();
         if (!els.qtyInput || !els.whatsappBtn || !activeQuickViewProduct) return;
-        const maxStock = Number(activeQuickViewProduct.stock_quantity) > 0
-            ? Math.min(Number(activeQuickViewProduct.stock_quantity), 99)
-            : 99;
+        const availStock = Number(activeQuickViewProduct.stock_quantity) || 0;
+        const isOutOfStock = availStock <= 0;
+        if (isOutOfStock) {
+            els.qtyInput.max = "1";
+            els.qtyInput.value = "1";
+            els.qtyInput.disabled = true;
+            if (els.qtyMinus) els.qtyMinus.disabled = true;
+            if (els.qtyPlus) els.qtyPlus.disabled = true;
+            els.whatsappBtn.textContent = "Enquire Availability on WhatsApp";
+            els.whatsappBtn.setAttribute("href", buildProductWhatsappUrl(activeQuickViewProduct, 1));
+            return;
+        }
+        els.qtyInput.disabled = false;
+        const maxStock = Math.min(availStock, 99);
         let parsed = parseInt(String(nextQty), 10);
         if (!Number.isFinite(parsed) || parsed < 1) parsed = 1;
         if (parsed > maxStock) parsed = maxStock;
@@ -283,6 +294,7 @@
         els.qtyInput.value = String(parsed);
         if (els.qtyMinus) els.qtyMinus.disabled = parsed <= 1;
         if (els.qtyPlus) els.qtyPlus.disabled = parsed >= maxStock;
+        els.whatsappBtn.textContent = "Order on WhatsApp";
         els.whatsappBtn.setAttribute("href", buildProductWhatsappUrl(activeQuickViewProduct, parsed));
     }
 
@@ -2036,11 +2048,7 @@
                         setSearch(false);
                     }
                     hideDropdown();
-                    if (inputEl.id === "usHeaderSearchInput") {
-                        performPageTransition(new URL(selected.getAttribute("href"), window.location.origin), true);
-                    } else {
-                        performPageTransition(new URL(selected.getAttribute("href"), window.location.origin), true);
-                    }
+                    performPageTransition(new URL(selected.getAttribute("href"), window.location.origin), true);
                 }
             } else if (event.key === "Escape") {
                 event.preventDefault();

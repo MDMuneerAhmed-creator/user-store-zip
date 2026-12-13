@@ -395,13 +395,24 @@
                     </a>
                 </div>
                 <% } else if (portalObj) {
+                    const isInternalPortal = portalObj.url.startsWith('/');
                     const portalEnabled = isPortalActionAvailable(portalObj.url);
                 %>
                 <div class="us-csc-side-card" id="usDetailPortalCard" aria-labelledby="heading-portal">
-                    <div class="us-eyebrow">Official Portal</div>
+                    <div class="us-eyebrow"><%= isInternalPortal ? 'User Store Service Desk' : 'Official Portal' %></div>
                     <h2 id="heading-portal"><span id="usDetailPortalTitle"><%= portalObj.label %></span></h2>
                     <div id="usDetailPortalBody">
-                        <% if (portalEnabled) { %>
+                        <% if (portalEnabled && isInternalPortal) { %>
+                            <p class="us-csc-side-desc">
+                                Explore options and turnaround times on the <strong id="usDetailPortalAuthority"><%= portalObj.authority %></strong> service hub or visit our desk directly.
+                            </p>
+                            <a class="us-btn us-btn-secondary us-csc-portal-btn"
+                               id="usDetailPortalLink"
+                               href="<%= portalObj.url %>">
+                                <span id="usDetailPortalBtnLabel">Open Service Hub</span>
+                                <span class="us-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        <% } else if (portalEnabled) { %>
                             <p class="us-csc-side-desc">
                                 Status checks and submissions are performed exclusively on the official <strong id="usDetailPortalAuthority"><%= portalObj.authority %></strong> website.
                             </p>

@@ -12,7 +12,7 @@
     --bg-dark: #111827;
 
     --text-primary: #111827;
-    --text-secondary: #64748B;
+    --text-secondary: #526071;
     --text-muted-dark: #CBD5E1;
 
     --brand-blue: #364EEF;
@@ -114,6 +114,25 @@ textarea {
 :focus-visible {
     outline: 2px solid var(--brand-blue);
     outline-offset: 2px;
+}
+
+.us-skip-link {
+    position: absolute;
+    left: 16px;
+    top: -120px;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    background-color: var(--text-primary);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: var(--shadow-md);
+    transition: top 140ms ease-out;
+}
+
+.us-skip-link:focus {
+    top: 12px;
 }
 
 .us-sr-only {
@@ -1595,10 +1614,6 @@ a:hover .us-link-arrow {
    Footer & Floating WhatsApp
    ========================================================================== */
 
-/* ==========================================================================
-   Footer & Floating WhatsApp
-   ========================================================================== */
-
 .us-footer {
     background-color: #0D0D0D;
     color: #A1A1AA;
@@ -1940,10 +1955,6 @@ a:hover .us-link-arrow {
         grid-template-columns: 1fr;
         padding: var(--space-6);
         gap: var(--space-6);
-    }
-
-    .us-footer-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

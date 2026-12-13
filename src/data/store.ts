@@ -428,6 +428,7 @@ const rawServicesList: Service[] = [
     categoryId: 4,
     category: getCat(4),
     name: "High-Speed Xerox, Print & Lamination",
+    detailHref: "/services/printing/",
     description:
       "A4 and Legal photocopying, colour laser printouts, document scanning, and thermal lamination.",
     indicative_fee: "10.00",
@@ -442,6 +443,7 @@ const rawServicesList: Service[] = [
     categoryId: 5,
     category: getCat(5),
     name: "PVC Card Print & PDF Formatting",
+    detailHref: "/services/card-pdf/",
     description:
       "Durable PVC ID card printing, document merging, PDF resizing, and official print layout preparation.",
     indicative_fee: "50.00",

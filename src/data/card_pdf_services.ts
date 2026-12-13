@@ -259,7 +259,7 @@ export const cardPdfServicesList: CardPdfServiceDetail[] = [
     faqs: [
       { question: "What is needed to check RC status online?", answer: "Vehicle registration number (e.g. AS01...) and last 5 digits of chassis number." },
     ],
-    relatedServiceSlugs: ["driving-licence-download", "rc-download"],
+    relatedServiceSlugs: ["driving-licence-download", "pan-card-pdf-download", "aadhaar-card-pdf-download"],
     searchKeywords: "vehicle registration certificate rc download vahan parivahan",
     verificationStatus: "verified",
     sourceReferences: ["https://vahan.parivahan.gov.in/"],
@@ -617,7 +617,7 @@ export const cardPdfServicesList: CardPdfServiceDetail[] = [
 
 export const proposedCardPdfCatalogEntries: CardPdfServiceDetail[] = [
   {
-    id: 981,
+    id: 978,
     slug: "digilocker-fetch-assistance",
     name: "DigiLocker Document Retrieval Assistance",
     shortTitle: "DigiLocker Fetch",

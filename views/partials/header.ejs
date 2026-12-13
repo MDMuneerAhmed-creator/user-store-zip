@@ -4,24 +4,47 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#FAFAF8">
-    <meta name="description" content="User Store - Your local destination for CSC government services, driving licence assistance, printing, electronics and everyday shopping.">
-    <meta property="og:title" content="<%= typeof title !== 'undefined' ? title : 'User Store | Aapki Apni Dukan.' %>">
-    <meta property="og:description" content="User Store - Your local destination for CSC government services, driving licence assistance, printing, electronics and everyday shopping.">
-    <title><%= typeof title !== 'undefined' ? title : 'User Store | Aapki Apni Dukan.' %></title>
-    <link rel="stylesheet" href="/static/core/css/site.css?v=12">
+    <%
+      const pageTitle = typeof title !== 'undefined' ? title : 'User Store | Aapki Apni Dukan.';
+      const pageDesc = typeof metaDescription !== 'undefined' && metaDescription
+        ? metaDescription
+        : 'User Store - Your local destination for CSC government services, driving licence assistance, printing, electronics and everyday shopping.';
+      const resolvedCanonical = typeof canonicalUrl !== 'undefined' ? canonicalUrl : '';
+      const resolvedOgImage = typeof ogImageUrl !== 'undefined' ? ogImageUrl : '/static/core/images/hero-user-store-seamless.webp?v=4';
+    %>
+    <meta name="description" content="<%= pageDesc %>">
+    <% if (resolvedCanonical) { %><link rel="canonical" href="<%= resolvedCanonical %>"><% } %>
+    <meta property="og:type" content="<%= typeof ogType !== 'undefined' ? ogType : 'website' %>">
+    <meta property="og:site_name" content="User Store">
+    <meta property="og:title" content="<%= pageTitle %>">
+    <meta property="og:description" content="<%= pageDesc %>">
+    <% if (resolvedCanonical) { %><meta property="og:url" content="<%= resolvedCanonical %>"><% } %>
+    <meta property="og:image" content="<%= resolvedOgImage %>">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<%= pageTitle %>">
+    <meta name="twitter:description" content="<%= pageDesc %>">
+    <meta name="twitter:image" content="<%= resolvedOgImage %>">
+    <title><%= pageTitle %></title>
+    <link rel="stylesheet" href="/static/core/css/site.css?v=13">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@500;600;700&family=Noto+Sans+Bengali:wght@500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <% if (typeof structuredDataJson !== 'undefined' && structuredDataJson) { %>
+    <script type="application/ld+json"><%- structuredDataJson %></script>
+    <% } %>
 </head>
 <body>
+<a class="us-skip-link" href="#main-content">Skip to main content</a>
 <%
   const activePath = typeof currentPath !== 'undefined' ? currentPath : '/';
+  const isCardPdfNav = activePath.startsWith('/services/card-pdf') || activePath.startsWith('/cards-pdf');
+  const isServicesNav = activePath.startsWith('/services') && !isCardPdfNav;
 %>
 
 <header class="us-header">
     <div class="us-container us-navbar">
         <a class="us-brand" href="/">
-            <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" referrerpolicy="no-referrer">
+            <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="40" height="40" referrerpolicy="no-referrer">
             <span class="us-brand-wordmark">
                 <span class="us-brand-title"><span class="us-brand-user">User</span> <span class="us-brand-store">Store</span></span>
                 <span class="us-brand-sub"><%= site.tagline %></span>
@@ -38,7 +61,7 @@
                 <li class="us-nav-item us-nav-dropdown-wrap" id="usServicesDropdownWrap">
                     <button type="button"
                             data-nav-match="services"
-                            class="us-nav-link <%= activePath.startsWith('/services') ? 'is-active' : '' %>"
+                            class="us-nav-link <%= isServicesNav ? 'is-active' : '' %>"
                             id="usServicesDropdownBtn"
                             aria-expanded="false"
                             aria-controls="usServicesDropdownMenu"
@@ -65,7 +88,7 @@
                             PAN, Voter &amp; ID Card Services
                             <span>Applications, updates &amp; card printing</span>
                         </a>
-                        <a class="us-dropdown-link" href="/cards-pdf/" role="menuitem">
+                        <a class="us-dropdown-link" href="/services/card-pdf/" role="menuitem">
                             Online Card &amp; PDF Centre
                             <span>PVC cards, PDF formatting &amp; printouts</span>
                         </a>
@@ -88,7 +111,7 @@
                     <a href="/shop/" data-nav-match="shop" class="us-nav-link <%= activePath.startsWith('/shop') ? 'is-active' : '' %>" <%= activePath.startsWith('/shop') ? 'aria-current="page"' : '' %>>Online Store</a>
                 </li>
                 <li class="us-nav-item">
-                    <a href="/cards-pdf/" data-nav-match="cards-pdf" class="us-nav-link <%= activePath === '/cards-pdf/' ? 'is-active' : '' %>" <%= activePath === '/cards-pdf/' ? 'aria-current="page"' : '' %>>Card &amp; PDF Centre</a>
+                    <a href="/services/card-pdf/" data-nav-match="cards-pdf" class="us-nav-link <%= isCardPdfNav ? 'is-active' : '' %>" <%= isCardPdfNav ? 'aria-current="page"' : '' %>>Card &amp; PDF Centre</a>
                 </li>
                 <li class="us-nav-item">
                     <a href="/track/" data-nav-match="track" class="us-nav-link <%= activePath.startsWith('/track') ? 'is-active' : '' %>" <%= activePath.startsWith('/track') ? 'aria-current="page"' : '' %>>Track Application</a>
@@ -180,19 +203,19 @@
                 <ul class="us-mobile-nav-list">
                     <li><a class="us-mobile-nav-link <%= activePath === '/' ? 'is-active' : '' %>" href="/">Home</a></li>
                     <li>
-                        <a class="us-mobile-nav-link <%= activePath.startsWith('/services') ? 'is-active' : '' %>" href="/services/">Digital Services</a>
+                        <a class="us-mobile-nav-link <%= isServicesNav ? 'is-active' : '' %>" href="/services/">Digital Services</a>
                         <ul class="us-mobile-submenu">
                             <li><a href="/services/?category=csc">CSC Government Services</a></li>
                             <li><a href="/services/?category=rto">Driving Licence &amp; RTO</a></li>
                             <li><a href="/services/?category=xerox">Xerox &amp; Printing</a></li>
                             <li><a href="/services/?category=id_cards">PAN, Voter &amp; ID Card Services</a></li>
-                            <li><a href="/cards-pdf/">Online Card &amp; PDF Centre</a></li>
+                            <li><a href="/services/card-pdf/">Online Card &amp; PDF Centre</a></li>
                             <li><a href="/services/banking-utility/">Banking &amp; Utility Help</a></li>
                             <li><a href="/services/agriculture/">Agriculture &amp; Farmer Support</a></li>
                         </ul>
                     </li>
                     <li><a class="us-mobile-nav-link <%= activePath.startsWith('/shop') ? 'is-active' : '' %>" href="/shop/">Online Store</a></li>
-                    <li><a class="us-mobile-nav-link <%= activePath === '/cards-pdf/' ? 'is-active' : '' %>" href="/cards-pdf/">Card &amp; PDF Centre</a></li>
+                    <li><a class="us-mobile-nav-link <%= isCardPdfNav ? 'is-active' : '' %>" href="/services/card-pdf/">Card &amp; PDF Centre</a></li>
                     <li><a class="us-mobile-nav-link <%= activePath.startsWith('/track') ? 'is-active' : '' %>" href="/track/">Track Application</a></li>
                     <li><a class="us-mobile-nav-link <%= activePath.startsWith('/contact') ? 'is-active' : '' %>" href="/contact/">Contact</a></li>
                 </ul>
@@ -205,4 +228,4 @@
     </div>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
