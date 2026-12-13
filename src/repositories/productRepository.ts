@@ -10,7 +10,8 @@ import {
 export const productRepository = {
   async getCategories(): Promise<ProductCategory[]> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.productCategory?.findMany === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.productCategory?.findMany !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const records = await prisma.productCategory.findMany({
           where: { isActive: true },
@@ -23,7 +24,7 @@ export const productRepository = {
           is_active: r.isActive,
         }));
       } catch (error) {
-        console.error("[ProductRepo] Error fetching product categories from PostgreSQL:", error);
+        console.error("[ProductRepo] PostgreSQL product category query failed");
         throw error;
       }
     }
@@ -32,7 +33,8 @@ export const productRepository = {
 
   async getProducts(): Promise<Product[]> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.product?.findMany === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.product?.findMany !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const records = await prisma.product.findMany({
           where: { isActive: true },
@@ -61,7 +63,7 @@ export const productRepository = {
           created_at: r.createdAt,
         }));
       } catch (error) {
-        console.error("[ProductRepo] Error fetching products from PostgreSQL:", error);
+        console.error("[ProductRepo] PostgreSQL product query failed");
         throw error;
       }
     }

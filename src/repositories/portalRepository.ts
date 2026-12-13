@@ -5,7 +5,8 @@ import { OFFICIAL_PORTALS_REGISTRY, OfficialPortalRecord } from "../data/officia
 export const portalRepository = {
   async getOfficialPortals(): Promise<OfficialPortalRecord[]> {
     const mode = getDataSourceMode();
-    if (mode === "postgres" && prisma && typeof prisma.officialPortal?.findMany === "function") {
+    if (mode === "postgres") {
+      if (typeof prisma.officialPortal?.findMany !== "function") throw new Error("PostgreSQL repository is not initialized");
       try {
         const records = await prisma.officialPortal.findMany({
           orderBy: { id: "asc" },
@@ -22,7 +23,7 @@ export const portalRepository = {
           notes: r.notes || undefined,
         }));
       } catch (error) {
-        console.error("[PortalRepo] Error fetching official portals from PostgreSQL:", error);
+        console.error("[PortalRepo] PostgreSQL official portal query failed");
         throw error;
       }
     }

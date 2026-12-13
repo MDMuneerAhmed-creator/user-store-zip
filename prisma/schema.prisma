@@ -363,6 +363,7 @@ model Refund {
   refundAmountPaise Int                @map("refund_amount_paise")
   reason            String
   status            String             @default("requested")
+  idempotencyKey    String             @unique @map("idempotency_key")
   providerRefundId  String?            @map("provider_refund_id")
   createdAt         DateTime           @default(now()) @map("created_at")
 
@@ -522,6 +523,7 @@ model ProcessingJob {
   id          Int      @id @default(autoincrement())
   jobType     String   @map("job_type")
   payloadJson String   @map("payload_json")
+  dedupeKey   String?  @unique @map("dedupe_key")
   status      String   @default("queued")
   attempts    Int      @default(0) @map("attempts")
   maxAttempts Int      @default(3) @map("max_attempts")

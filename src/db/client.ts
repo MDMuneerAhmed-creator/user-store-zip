@@ -1,37 +1,28 @@
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import pkg from "pg";
-const { Pool } = pkg;
+import pg from "pg";
+import { getDataSourceMode, validateDatabaseUrl } from "../config/dataSource.js";
 
-declare global {
-  var prisma: PrismaClient | undefined;
-}
+const { Pool } = pg;
+declare global { var prisma: PrismaClient | undefined; }
 
+const mode = getDataSourceMode();
 let prisma: PrismaClient;
+let pool: InstanceType<typeof Pool> | undefined;
 
-const dataSourceMode = (process.env.DATA_SOURCE || "").trim().toLowerCase();
-
-if (dataSourceMode === "postgres" && process.env.DATABASE_URL) {
-  try {
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-    const adapter = new PrismaPg(pool);
-    prisma =
-      global.prisma ||
-      new PrismaClient({
-        adapter,
-        log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
-      });
-
-    if (process.env.NODE_ENV !== "production") {
-      global.prisma = prisma;
-    }
-  } catch (error) {
-    console.warn("[User Store DB] Failed to initialize PrismaClient with driver adapter:", error);
-    prisma = {} as PrismaClient;
-  }
+if (mode === "postgres") {
+  const connectionString = validateDatabaseUrl();
+  pool = new Pool({ connectionString, max: Number(process.env.DB_POOL_MAX) || 10, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000 });
+  prisma = global.prisma ?? new PrismaClient({ adapter: new PrismaPg(pool), log: [] });
+  if (process.env.NODE_ENV !== "production") global.prisma = prisma;
 } else {
-  // Static mode or unconfigured DB: provide safe proxy / empty client
+  // Static preview and static tests deliberately have no database client or pool.
   prisma = {} as PrismaClient;
 }
 
 export { prisma };
+export async function disconnectDatabase(): Promise<void> {
+  if (typeof prisma.$disconnect === "function") await prisma.$disconnect();
+  if (pool) await pool.end();
+}

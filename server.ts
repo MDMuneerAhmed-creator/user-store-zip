@@ -1,7 +1,10 @@
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
+import { prisma, disconnectDatabase } from "./src/db/client.js";
+import { serviceRepository } from "./src/repositories/serviceRepository.js";
+import { productRepository } from "./src/repositories/productRepository.js";
+import { settingRepository } from "./src/repositories/settingRepository.js";
 import { getDataSourceMode } from "./src/config/dataSource.js";
-import { prisma } from "./src/db/client.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -312,10 +315,13 @@ app.locals.shopQueryHref = (
 };
 
 // Unified JSON search API for header & internal page autocomplete (supports scope=all|products|services|csc)
-app.get("/api/search", (req: Request, res: Response) => {
+app.get("/api/search", async (req: Request, res: Response) => {
   const rawQuery = typeof req.query.q === "string" ? req.query.q : "";
   const scope = typeof req.query.scope === "string" ? req.query.scope.trim().toLowerCase() : "all";
-  const result = runUnifiedSearch(rawQuery);
+  const [products, services] = getDataSourceMode() === "postgres"
+    ? await Promise.all([productRepository.getProducts(), serviceRepository.getServices()])
+    : [productsList, servicesList];
+  const result = runUnifiedSearch(rawQuery, products, services);
 
   let topProducts: Product[] = [];
   let topServices: Service[] = [];
@@ -439,9 +445,12 @@ app.get("/api/search", (req: Request, res: Response) => {
 });
 
 // Unified global search route (smart routing based on actual catalogue matches)
-app.get("/search/", (req: Request, res: Response) => {
+app.get("/search/", async (req: Request, res: Response) => {
   const rawQuery = typeof req.query.q === "string" ? req.query.q : "";
-  const result = runUnifiedSearch(rawQuery);
+  const [products, services] = getDataSourceMode() === "postgres"
+    ? await Promise.all([productRepository.getProducts(), serviceRepository.getServices()])
+    : [productsList, servicesList];
+  const result = runUnifiedSearch(rawQuery, products, services);
 
   if (result.destination === "store") {
     res.redirect(302, `/shop/?q=${encodeURIComponent(result.query)}`);
@@ -463,12 +472,12 @@ app.get("/search/", (req: Request, res: Response) => {
 });
 
 // Core homepage
-app.get("/", (_req: Request, res: Response) => {
-  const categories = Array.from(serviceCategoriesMap.values())
-    .filter((c) => c.is_active)
-    .slice(0, 6);
-  const products = productsList.filter((p) => p.is_active).slice(0, 8);
-  const promotions = promotionsList.filter((p) => p.is_active);
+app.get("/", async (_req: Request, res: Response) => {
+  const [allCategories, allProducts, promotions] = getDataSourceMode() === "postgres"
+    ? await Promise.all([serviceRepository.getCategories(), productRepository.getProducts(), serviceRepository.getPromotions()])
+    : [Array.from(serviceCategoriesMap.values()).filter((c) => c.is_active), productsList.filter((p) => p.is_active), promotionsList.filter((p) => p.is_active)];
+  const categories = allCategories.slice(0, 6);
+  const products = allProducts.slice(0, 8);
   res.render("core/home", {
     currentPath: "/",
     categories,
@@ -1038,7 +1047,7 @@ app.get("/services/agriculture/:slug/", (req: Request, res: Response) => {
 });
 
 // Services listing (with category & query filtering)
-app.get("/services/", (req: Request, res: Response) => {
+app.get("/services/", async (req: Request, res: Response) => {
   const activeCategoryCode =
     typeof req.query.category === "string"
       ? req.query.category.trim().toLowerCase()
@@ -1046,11 +1055,11 @@ app.get("/services/", (req: Request, res: Response) => {
   const searchQuery =
     typeof req.query.q === "string" ? normalizeSearchTerm(req.query.q) : "";
 
-  const categories = Array.from(serviceCategoriesMap.values()).filter(
-    (c) => c.is_active,
-  );
+  const [categories, catalogue] = getDataSourceMode() === "postgres"
+    ? await Promise.all([serviceRepository.getCategories(), serviceRepository.getServices()])
+    : [Array.from(serviceCategoriesMap.values()).filter((c) => c.is_active), servicesList.filter((s) => s.is_active)];
 
-  let services = servicesList.filter((s) => s.is_active);
+  let services = [...catalogue];
 
   if (activeCategoryCode) {
     services = services.filter(
@@ -1076,7 +1085,7 @@ app.get("/services/", (req: Request, res: Response) => {
 });
 
 // Online store product listing (with category, query filtering & sorting)
-app.get("/shop/", (req: Request, res: Response) => {
+app.get("/shop/", async (req: Request, res: Response) => {
   const activeCategorySlug =
     typeof req.query.category === "string"
       ? req.query.category.trim().toLowerCase()
@@ -1091,11 +1100,9 @@ app.get("/shop/", (req: Request, res: Response) => {
     ? (rawSort as ProductSortOption)
     : "default";
 
-  const categories = Array.from(productCategoriesMap.values()).filter(
-    (c) => c.is_active,
-  );
-
-  const allActiveProducts = productsList.filter((p) => p.is_active);
+  const [categories, allActiveProducts] = getDataSourceMode() === "postgres"
+    ? await Promise.all([productRepository.getCategories(), productRepository.getProducts()])
+    : [Array.from(productCategoriesMap.values()).filter((c) => c.is_active), productsList.filter((p) => p.is_active)];
   let products = [...allActiveProducts];
 
   if (activeCategorySlug) {
@@ -1217,7 +1224,7 @@ app.get("/track/:slug/", (req: Request, res: Response) => {
 });
 
 // Dedicated Contact page route
-app.get("/contact/", (req: Request, res: Response) => {
+app.get("/contact/", async (req: Request, res: Response) => {
   const requestedCategory =
     typeof req.query.category === "string"
       ? req.query.category.trim().toLowerCase()
@@ -1231,15 +1238,16 @@ app.get("/contact/", (req: Request, res: Response) => {
   const activeCategoryObj =
     enquiryCatalog.find((c) => c.code === defaultCategoryCode) ?? enquiryCatalog[0];
 
+  const contact = await settingRepository.getContactInfo();
   const initialBuild = validateAndBuildContactWhatsapp(
     { categoryCode: defaultCategoryCode },
     enquiryCatalog,
-    VERIFIED_CONTACT_INFO.whatsappNumber,
+    contact.whatsappNumber,
   );
 
   res.render("core/contact", {
     currentPath: "/contact/",
-    contact: VERIFIED_CONTACT_INFO,
+    contact,
     enquiryCatalog,
     defaultCategoryCode,
     activeCategoryObj,
@@ -1346,6 +1354,26 @@ app.get("/sitemap.xml", (req: Request, res: Response) => {
     );
 });
 
+// Health and readiness endpoints must be registered before the catch-all 404.
+app.get("/api/health", (_req: Request, res: Response) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+app.get("/api/ready", async (_req: Request, res: Response) => {
+  const mode = getDataSourceMode();
+  if (mode === "postgres") {
+    try {
+      if (typeof prisma.$queryRaw !== "function") throw new Error("PostgreSQL client is unavailable");
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: "ready", mode: "postgres" });
+    } catch {
+      res.status(503).json({ status: "unavailable", error: "Database not ready or unreachable" });
+    }
+  } else {
+    res.json({ status: "ready", mode: "static" });
+  }
+});
+
 // Branded 404 page
 app.use((req: Request, res: Response) => {
   if (req.path.startsWith("/api/")) {
@@ -1368,32 +1396,13 @@ app.use((_err: unknown, req: Request, res: Response, _next: NextFunction) => {
   });
 });
 
-// Health and Readiness API endpoints
-app.get("/api/health", (_req: Request, res: Response) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
-app.get("/api/ready", async (_req: Request, res: Response) => {
-  const mode = getDataSourceMode();
-  if (mode === "postgres") {
-    try {
-      if (!prisma || typeof prisma.$queryRaw !== "function") {
-        throw new Error("Prisma client not initialized");
-      }
-      await prisma.$queryRaw`SELECT 1`;
-      res.json({ status: "ready", mode: "postgres" });
-    } catch {
-      res.status(503).json({ status: "unavailable", error: "Database not ready or unreachable" });
-    }
-  } else {
-    res.json({ status: "ready", mode: "static" });
-  }
-});
-
 export { app };
 
 if (process.env.USER_STORE_DISABLE_LISTEN !== "1") {
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`User Store server listening on http://${HOST}:${PORT}`);
+  });
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => {
+    server.close(() => { void disconnectDatabase(); });
   });
 }
