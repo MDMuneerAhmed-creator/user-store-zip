@@ -49,9 +49,7 @@ npm run dev
 | `PORT` | `3000` | HTTP port bound by Express |
 | `HOST` | `0.0.0.0` | Network interface bind address |
 | `APP_URL` | `https://example.com` | Public base URL used for canonical links, `robots.txt`, and `sitemap.xml` |
-| `ALLOWED_HOSTS` | _(optional)_ | Allowed host configuration |
 | `DEBUG` | `false` | Controls stack trace exposure (keep `false` in production) |
-| `SECRET_KEY` | _(required in production)_ | Reserved session/app secret for Phase 2 backend features |
 
 ## Scripts
 
