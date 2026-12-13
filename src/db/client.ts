@@ -1,4 +1,7 @@
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import pkg from "pg";
+const { Pool } = pkg;
 
 declare global {
   var prisma: PrismaClient | undefined;
@@ -6,18 +9,28 @@ declare global {
 
 let prisma: PrismaClient;
 
-try {
-  prisma =
-    global.prisma ||
-    new PrismaClient({
-      log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
-    });
+const dataSourceMode = (process.env.DATA_SOURCE || "").trim().toLowerCase();
 
-  if (process.env.NODE_ENV !== "production") {
-    global.prisma = prisma;
+if (dataSourceMode === "postgres" && process.env.DATABASE_URL) {
+  try {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const adapter = new PrismaPg(pool);
+    prisma =
+      global.prisma ||
+      new PrismaClient({
+        adapter,
+        log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+      });
+
+    if (process.env.NODE_ENV !== "production") {
+      global.prisma = prisma;
+    }
+  } catch (error) {
+    console.warn("[User Store DB] Failed to initialize PrismaClient with driver adapter:", error);
+    prisma = {} as PrismaClient;
   }
-} catch (error) {
-  console.warn("[User Store DB] Failed to initialize PrismaClient — database offline or unconfigured:", error);
+} else {
+  // Static mode or unconfigured DB: provide safe proxy / empty client
   prisma = {} as PrismaClient;
 }
 

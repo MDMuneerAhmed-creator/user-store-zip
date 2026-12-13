@@ -49,6 +49,8 @@ npm run dev
 | `PORT` | `3000` | HTTP port bound by Express |
 | `HOST` | `0.0.0.0` | Network interface bind address |
 | `APP_URL` | `https://example.com` | Public base URL used for canonical links, `robots.txt`, and `sitemap.xml` |
+| `DATA_SOURCE` | `static` | Data source mode (`static` or `postgres`) |
+| `DATABASE_URL` | `postgresql://...` | PostgreSQL connection string for Prisma ORM |
 | `DEBUG` | `false` | Controls stack trace exposure (keep `false` in production) |
 
 ## Scripts

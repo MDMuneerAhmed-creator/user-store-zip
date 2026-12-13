@@ -1,5 +1,7 @@
 import "dotenv/config";
 import express, { NextFunction, Request, Response } from "express";
+import { getDataSourceMode } from "./src/config/dataSource.js";
+import { prisma } from "./src/db/client.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -1364,6 +1366,28 @@ app.use((_err: unknown, req: Request, res: Response, _next: NextFunction) => {
   res.status(500).render("errors/500", {
     currentPath: "",
   });
+});
+
+// Health and Readiness API endpoints
+app.get("/api/health", (_req: Request, res: Response) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+app.get("/api/ready", async (_req: Request, res: Response) => {
+  const mode = getDataSourceMode();
+  if (mode === "postgres") {
+    try {
+      if (!prisma || typeof prisma.$queryRaw !== "function") {
+        throw new Error("Prisma client not initialized");
+      }
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: "ready", mode: "postgres" });
+    } catch {
+      res.status(503).json({ status: "unavailable", error: "Database not ready or unreachable" });
+    }
+  } else {
+    res.json({ status: "ready", mode: "static" });
+  }
 });
 
 export { app };
