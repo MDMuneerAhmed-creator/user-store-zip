@@ -1,0 +1,621 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ---------------------------------------------------------------------------
+// 1. Authentication & Users
+// ---------------------------------------------------------------------------
+
+model User {
+  id                 Int                  @id @default(autoincrement())
+  email              String               @unique
+  passwordHash       String               @map("password_hash")
+  fullName           String               @map("full_name")
+  phoneNumber        String?              @map("phone_number")
+  isActive           Boolean              @default(true) @map("is_active")
+  isEmailVerified    Boolean              @default(false) @map("is_email_verified")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+  roles              UserRole[]
+  sessions           Session[]
+  passwordResets     PasswordResetToken[]
+  supportTickets     SupportTicket[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  priceChanges       ServicePriceHistory[]
+
+  @@map("users")
+}
+
+model Role {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique
+  description String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId Int  @map("user_id")
+  roleId Int  @map("role_id")
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String   @unique @map("token_hash")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  isUsed    Boolean  @default(false) @map("is_used")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("password_reset_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// 2. Catalogue (Preserving Existing Models & Legacy Identifiers)
+// ---------------------------------------------------------------------------
+
+model ServiceCategory {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  name        String
+  description String
+  isActive    Boolean   @default(true) @map("is_active")
+  services    Service[]
+
+  @@map("service_categories")
+}
+
+model Service {
+  id                    Int                  @id @default(autoincrement())
+  categoryId            Int                  @map("category_id")
+  category              ServiceCategory      @relation(fields: [categoryId], references: [id])
+  slug                  String?              @unique
+  detailHref            String?              @map("detail_href")
+  subCategory           String?              @map("sub_category")
+  name                  String
+  description           String
+  indicativeFee         String               @map("indicative_fee")
+  pricingText           String?              @map("pricing_text")
+  processingMode        String               @map("processing_mode") // MANUAL, AUTOMATIC_API, AUTOMATIC_LOCAL, HYBRID, DISABLED
+  processingModeDisplay String               @map("processing_mode_display")
+  requiredDocuments     String               @map("required_documents")
+  keywords              String?
+  verificationStatus    String?              @map("verification_status")
+  isActive              Boolean              @default(true) @map("is_active")
+  aliases               ServiceAlias[]
+  forms                 ServiceForm[]
+  prices                ServicePrice[]
+  priceHistory          ServicePriceHistory[]
+  applications          ServiceApplication[]
+  providerMappings      ServiceProviderMapping[]
+  apiUsageRecords       ApiUsageRecord[]
+
+  @@map("services")
+}
+
+model ServiceAlias {
+  id        Int     @id @default(autoincrement())
+  serviceId Int     @map("service_id")
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  aliasName String  @map("alias_name")
+  slug      String  @unique
+
+  @@map("service_aliases")
+}
+
+model OfficialPortal {
+  id                 Int     @id @default(autoincrement())
+  name               String
+  url                String  @unique
+  category           String
+  verificationStatus String  @map("verification_status")
+  notes              String?
+
+  @@map("official_portals")
+}
+
+// ---------------------------------------------------------------------------
+// 3. Dynamic Forms
+// ---------------------------------------------------------------------------
+
+model ServiceForm {
+  id          Int                  @id @default(autoincrement())
+  serviceId   Int                  @map("service_id")
+  service     Service              @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  isActive    Boolean              @default(true) @map("is_active")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  versions    ServiceFormVersion[]
+
+  @@map("service_forms")
+}
+
+model ServiceFormVersion {
+  id            Int                  @id @default(autoincrement())
+  formId        Int                  @map("form_id")
+  form          ServiceForm          @relation(fields: [formId], references: [id], onDelete: Cascade)
+  versionNumber Int                  @map("version_number")
+  schemaJson    String               @map("schema_json")
+  isActive      Boolean              @default(true) @map("is_active")
+  createdAt     DateTime             @default(now()) @map("created_at")
+  fields        ServiceFormField[]
+  applications  ServiceApplication[]
+
+  @@unique([formId, versionNumber])
+  @@map("service_form_versions")
+}
+
+model ServiceFormField {
+  id              Int                        @id @default(autoincrement())
+  formVersionId   Int                        @map("form_version_id")
+  formVersion     ServiceFormVersion         @relation(fields: [formVersionId], references: [id], onDelete: Cascade)
+  fieldName       String                     @map("field_name")
+  fieldLabel      String                     @map("field_label")
+  fieldType       String                     @map("field_type")
+  isRequired      Boolean                    @default(false) @map("is_required")
+  placeholder     String?
+  validationRules String?                    @map("validation_rules")
+  sortOrder       Int                        @default(0) @map("sort_order")
+  options         ServiceFormFieldOption[]
+  fieldResponses  ApplicationFieldResponse[]
+
+  @@map("service_form_fields")
+}
+
+model ServiceFormFieldOption {
+  id        Int              @id @default(autoincrement())
+  fieldId   Int              @map("field_id")
+  field     ServiceFormField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  label     String
+  value     String
+  sortOrder Int              @default(0) @map("sort_order")
+
+  @@map("service_form_field_options")
+}
+
+// ---------------------------------------------------------------------------
+// 4. Pricing (Integer Paise, Separate Fees)
+// ---------------------------------------------------------------------------
+
+model ServicePrice {
+  id                 Int       @id @default(autoincrement())
+  serviceId          Int       @map("service_id")
+  service            Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  governmentFeePaise Int       @default(0) @map("government_fee_paise")
+  storeFeePaise      Int       @default(0) @map("store_fee_paise")
+  apiCostPaise       Int       @default(0) @map("api_cost_paise")
+  totalCustomerPaise Int       @default(0) @map("total_customer_paise")
+  currency           String    @default("INR")
+  effectiveFrom      DateTime  @default(now()) @map("effective_from")
+  effectiveTo        DateTime? @map("effective_to")
+  isActive           Boolean   @default(true) @map("is_active")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  @@map("service_prices")
+}
+
+model ServicePriceHistory {
+  id                 Int      @id @default(autoincrement())
+  servicePriceId     Int      @map("service_price_id")
+  serviceId          Int      @map("service_id")
+  service            Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  governmentFeePaise Int      @map("government_fee_paise")
+  storeFeePaise      Int      @map("store_fee_paise")
+  apiCostPaise       Int      @map("api_cost_paise")
+  totalCustomerPaise Int      @map("total_customer_paise")
+  changedByUserId    Int?     @map("changed_by_user_id")
+  changedByUser      User?    @relation(fields: [changedByUserId], references: [id])
+  changeReason       String?  @map("change_reason")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@map("service_price_history")
+}
+
+// ---------------------------------------------------------------------------
+// 5. Applications (Status & Payment Separate, Versioned Forms)
+// ---------------------------------------------------------------------------
+
+model ServiceApplication {
+  id                Int                        @id @default(autoincrement())
+  serviceId         Int                        @map("service_id")
+  service           Service                    @relation(fields: [serviceId], references: [id])
+  formVersionId     Int?                       @map("form_version_id")
+  formVersion       ServiceFormVersion?        @relation(fields: [formVersionId], references: [id])
+  applicationNumber String                     @unique @map("application_number")
+  applicantName     String                     @map("applicant_name")
+  mobileNumber      String                     @map("mobile_number")
+  email             String
+  notes             String
+  status            String                     @default("submitted")
+  staffNotes        String?                    @map("staff_notes")
+  createdAt         DateTime                   @default(now()) @map("created_at")
+  updatedAt         DateTime                   @updatedAt @map("updated_at")
+  fieldResponses    ApplicationFieldResponse[]
+  documents         ApplicationDocument[]
+  statusHistory     ApplicationStatusHistory[]
+  transactions      PaymentTransaction[]
+  apiUsageRecords   ApiUsageRecord[]
+
+  @@map("service_applications")
+}
+
+model ApplicationFieldResponse {
+  id            Int                @id @default(autoincrement())
+  applicationId Int                @map("application_id")
+  application   ServiceApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fieldId       Int                @map("field_id")
+  field         ServiceFormField   @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  fieldName     String             @map("field_name")
+  responseValue String             @map("response_value")
+
+  @@map("application_field_responses")
+}
+
+model ApplicationDocument {
+  id                   Int                @id @default(autoincrement())
+  applicationId        Int                @map("application_id")
+  application          ServiceApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  documentType         String             @map("document_type")
+  originalFilename     String             @map("original_filename")
+  encryptedStoragePath String             @map("encrypted_storage_path")
+  mimeType             String             @map("mime_type")
+  fileSize             Int                @map("file_size")
+  uploadedAt           DateTime           @default(now()) @map("uploaded_at")
+
+  @@map("application_documents")
+}
+
+model ApplicationStatusHistory {
+  id              Int                @id @default(autoincrement())
+  applicationId   Int                @map("application_id")
+  application     ServiceApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  previousStatus  String             @map("previous_status")
+  newStatus       String             @map("new_status")
+  changedByUserId Int?               @map("changed_by_user_id")
+  notes           String?
+  createdAt       DateTime           @default(now()) @map("created_at")
+
+  @@map("application_status_history")
+}
+
+// ---------------------------------------------------------------------------
+// 6. Payments
+// ---------------------------------------------------------------------------
+
+model PaymentTransaction {
+  id                Int                 @id @default(autoincrement())
+  referenceType     String              @map("reference_type")
+  referenceId       Int                 @map("reference_id")
+  applicationId     Int?                @map("application_id")
+  application       ServiceApplication? @relation(fields: [applicationId], references: [id])
+  productOrderId    Int?                @map("product_order_id")
+  productOrder      ProductOrder?       @relation(fields: [productOrderId], references: [id])
+  amountPaise       Int                 @map("amount_paise")
+  provider          String              @map("provider")
+  providerOrderId   String              @unique @map("provider_order_id")
+  providerPaymentId String?             @unique @map("provider_payment_id")
+  status            String              @default("created")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  verifiedAt        DateTime?           @map("verified_at")
+  attempts          PaymentAttempt[]
+  refunds           Refund[]
+
+  @@map("payment_transactions")
+}
+
+model PaymentAttempt {
+  id                   Int                @id @default(autoincrement())
+  transactionId        Int                @map("transaction_id")
+  transaction          PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  attemptNumber        Int                @map("attempt_number")
+  providerResponseJson String             @map("provider_response_json")
+  status               String
+  createdAt            DateTime           @default(now()) @map("created_at")
+
+  @@map("payment_attempts")
+}
+
+model PaymentWebhookEvent {
+  id              Int       @id @default(autoincrement())
+  provider        String
+  eventId         String    @unique @map("event_id")
+  eventType       String    @map("event_type")
+  payloadJson     String    @map("payload_json")
+  processedStatus String    @default("pending") @map("processed_status")
+  processedAt     DateTime? @map("processed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@map("payment_webhook_events")
+}
+
+model Refund {
+  id                Int                @id @default(autoincrement())
+  transactionId     Int                @map("transaction_id")
+  transaction       PaymentTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  refundAmountPaise Int                @map("refund_amount_paise")
+  reason            String
+  status            String             @default("requested")
+  providerRefundId  String?            @map("provider_refund_id")
+  createdAt         DateTime           @default(now()) @map("created_at")
+
+  @@map("refunds")
+}
+
+// ---------------------------------------------------------------------------
+// 7. Products
+// ---------------------------------------------------------------------------
+
+model ProductCategory {
+  id       Int       @id @default(autoincrement())
+  name     String
+  slug     String    @unique
+  isActive Boolean   @default(true) @map("is_active")
+  products Product[]
+
+  @@map("product_categories")
+}
+
+model Product {
+  id            Int                 @id @default(autoincrement())
+  categoryId    Int                 @map("category_id")
+  category      ProductCategory     @relation(fields: [categoryId], references: [id])
+  name          String
+  slug          String              @unique
+  description   String
+  sku           String              @unique
+  price         String
+  pricePaise    Int                 @default(0) @map("price_paise")
+  stockQuantity Int                 @default(0) @map("stock_quantity")
+  imageUrl      String?             @map("image_url")
+  imageAlt      String?             @map("image_alt")
+  keywords      String?
+  isActive      Boolean             @default(true) @map("is_active")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  images        ProductImage[]
+  inventoryLogs InventoryMovement[]
+  orderItems    ProductOrderItem[]
+
+  @@map("products")
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int     @map("product_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  imageUrl  String  @map("image_url")
+  altText   String? @map("alt_text")
+  sortOrder Int     @default(0) @map("sort_order")
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  @@map("product_images")
+}
+
+model InventoryMovement {
+  id            Int      @id @default(autoincrement())
+  productId     Int      @map("product_id")
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  changeQty     Int      @map("change_qty")
+  movementType  String   @map("movement_type")
+  referenceType String?  @map("reference_type")
+  referenceId   Int?     @map("reference_id")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("inventory_movements")
+}
+
+model ProductOrder {
+  id               Int                  @id @default(autoincrement())
+  customerName     String               @map("customer_name")
+  customerPhone    String               @map("customer_phone")
+  customerEmail    String?              @map("customer_email")
+  totalAmountPaise Int                  @map("total_amount_paise")
+  status           String               @default("pending")
+  notes            String?
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+  items            ProductOrderItem[]
+  transactions     PaymentTransaction[]
+
+  @@map("product_orders")
+}
+
+model ProductOrderItem {
+  id             Int          @id @default(autoincrement())
+  orderId        Int          @map("order_id")
+  order          ProductOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      Int          @map("product_id")
+  product        Product      @relation(fields: [productId], references: [id])
+  quantity       Int          @map("quantity")
+  unitPricePaise Int          @map("unit_price_paise")
+  subtotalPaise  Int          @map("subtotal_paise")
+
+  @@map("product_order_items")
+}
+
+// ---------------------------------------------------------------------------
+// 8. API Integrations
+// ---------------------------------------------------------------------------
+
+model ApiProvider {
+  id                   Int                      @id @default(autoincrement())
+  name                 String
+  providerCode         String                   @unique @map("provider_code")
+  billingModel         String                   @map("billing_model")
+  balancePaise         Int                      @default(0) @map("balance_paise")
+  isActive             Boolean                  @default(true) @map("is_active")
+  credentialsEncrypted String                   @map("credentials_encrypted")
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  updatedAt            DateTime                 @updatedAt @map("updated_at")
+  mappings             ServiceProviderMapping[]
+  usageRecords         ApiUsageRecord[]
+
+  @@map("api_providers")
+}
+
+model ServiceProviderMapping {
+  id                  Int         @id @default(autoincrement())
+  serviceId           Int         @map("service_id")
+  service             Service     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  apiProviderId       Int         @map("api_provider_id")
+  apiProvider         ApiProvider @relation(fields: [apiProviderId], references: [id], onDelete: Cascade)
+  externalServiceCode String      @map("external_service_code")
+  endpointUrl         String?     @map("endpoint_url")
+  mappingConfigJson   String?     @map("mapping_config_json")
+  isActive            Boolean     @default(true) @map("is_active")
+
+  @@unique([serviceId, apiProviderId])
+  @@map("service_provider_mappings")
+}
+
+model ApiUsageRecord {
+  id                 Int                 @id @default(autoincrement())
+  apiProviderId      Int                 @map("api_provider_id")
+  apiProvider        ApiProvider         @relation(fields: [apiProviderId], references: [id])
+  serviceId          Int?                @map("service_id")
+  service            Service?            @relation(fields: [serviceId], references: [id])
+  applicationId      Int?                @map("application_id")
+  application        ServiceApplication? @relation(fields: [applicationId], references: [id])
+  requestPayloadHash String              @map("request_payload_hash")
+  responseStatus     Int                 @map("response_status")
+  costPaise          Int                 @default(0) @map("cost_paise")
+  executionTimeMs    Int                 @map("execution_time_ms")
+  errorMessage       String?             @map("error_message")
+  createdAt          DateTime            @default(now()) @map("created_at")
+
+  @@map("api_usage_records")
+}
+
+// ---------------------------------------------------------------------------
+// 9. Background Processing
+// ---------------------------------------------------------------------------
+
+model ProcessingJob {
+  id          Int      @id @default(autoincrement())
+  jobType     String   @map("job_type")
+  payloadJson String   @map("payload_json")
+  status      String   @default("queued")
+  attempts    Int      @default(0) @map("attempts")
+  maxAttempts Int      @default(3) @map("max_attempts")
+  lastError   String?  @map("last_error")
+  runAt       DateTime @default(now()) @map("run_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("processing_jobs")
+}
+
+// ---------------------------------------------------------------------------
+// 10. Support & Notifications
+// ---------------------------------------------------------------------------
+
+model SupportTicket {
+  id        Int              @id @default(autoincrement())
+  userId    Int?             @map("user_id")
+  user      User?            @relation(fields: [userId], references: [id])
+  subject   String
+  category  String
+  priority  String           @default("normal")
+  status    String           @default("open")
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+  messages  SupportMessage[]
+
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id           Int           @id @default(autoincrement())
+  ticketId     Int           @map("ticket_id")
+  ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderUserId Int?          @map("sender_user_id")
+  messageText  String        @map("message_text")
+  isStaffReply Boolean       @default(false) @map("is_staff_reply")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@map("support_messages")
+}
+
+model Notification {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @map("user_id")
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  message          String
+  notificationType String   @map("notification_type")
+  isRead           Boolean  @default(false) @map("is_read")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// 11. Administration & Auditing
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id            Int      @id @default(autoincrement())
+  userId        Int?     @map("user_id")
+  user          User?    @relation(fields: [userId], references: [id])
+  action        String
+  entityType    String   @map("entity_type")
+  entityId      Int?     @map("entity_id")
+  oldValuesJson String?  @map("old_values_json")
+  newValuesJson String?  @map("new_values_json")
+  ipAddress     String?  @map("ip_address")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
+
+model BusinessSetting {
+  id               Int      @id @default(autoincrement())
+  settingKey       String   @unique @map("setting_key")
+  settingValueJson String   @map("setting_value_json")
+  description      String?
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("business_settings")
+}
+
+model PromotionCampaign {
+  id          Int     @id @default(autoincrement())
+  kicker      String
+  title       String
+  description String
+  ctaLabel    String  @map("cta_label")
+  href        String
+  imageUrl    String  @map("image_url")
+  imageAlt    String  @map("image_alt")
+  isActive    Boolean @default(true) @map("is_active")
+
+  @@map("promotion_campaigns")
+}
