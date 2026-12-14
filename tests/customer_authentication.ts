@@ -46,7 +46,14 @@ function trackBucket(account: string, address: string): void {
   trackedHashes.push(accountHash("account", account), accountHash("ip", address));
 }
 function cookiesFrom(response: Response): string {
-  return (response.headers.get("set-cookie") || "").split(/, (?=[^;,]+=)/).map((c) => c.split(";")[0]).join("; ");
+  const setCookieValues = response.headers.getSetCookie?.() ?? (response.headers.get("set-cookie") || "").split(/, (?=[^;,]+=)/);
+  const cookies = new Map<string, string>();
+  for (const value of setCookieValues) {
+    const pair = value.split(";")[0] ?? "";
+    const separator = pair.indexOf("=");
+    if (separator > 0) cookies.set(pair.slice(0, separator), pair);
+  }
+  return [...cookies.values()].join("; ");
 }
 function cookieValue(header: string, name: string): string {
   return header.split("; ").find((item) => item.startsWith(`${name}=`))?.slice(name.length + 1) ?? "";
@@ -126,17 +133,24 @@ test("customer ID login rotates sessions and persists only a token hash", async 
   const plainToken = cookieValue(sessionCookies, "UserStoreSession");
   assert.match(plainToken, /^[A-Za-z0-9_-]{43}$/);
   const stored = await db.session.findUniqueOrThrow({ where: { tokenHash: hashOpaqueToken(plainToken) } });
+  assert.notEqual(plainToken, oldSession.sessionToken, "the refreshed login cookie replaces the prior session token");
   assert.notEqual(stored.tokenHash, plainToken);
-  assert.equal(await db.session.findUnique({ where: { tokenHash: hashOpaqueToken(oldSession.sessionToken) } }), null, "same-user session fixation token is rotated out");
-  const account = await fetch(`${baseUrl}/account/`, { headers: { cookie: sessionCookies } });
+  assert.ok((await db.session.findUniqueOrThrow({ where: { tokenHash: hashOpaqueToken(oldSession.sessionToken) } })).revokedAt, "same-user session fixation token is revoked");
+  const principal = await sessions.resolve(plainToken, new Date(), "CUSTOMER");
+  assert.equal(principal?.userId, userId, "the rotated customer session resolves to the authenticated user");
+  const account = await fetch(`${baseUrl}/account/`, { redirect: "manual", headers: { cookie: sessionCookies } });
   assert.equal(account.status, 200);
-  assert.match(await account.text(), /My account/);
+  assert.equal(new URL(account.url).pathname, "/account/");
+  const accountHtml = await account.text();
+  assert.match(accountHtml, /data-page="customer-account"/);
+  assert.match(accountHtml, /My account/);
+  assert.match(accountHtml, /Synthetic Stage 15C Customer/);
   const accountCookie = cookieValue(sessionCookies, "UserStoreSessionCsrf");
   assert.ok(accountCookie);
   const logoutPageToken = accountCookie;
   const logout = await fetch(`${baseUrl}/logout/`, { method: "POST", redirect: "manual", headers: { origin: baseUrl, cookie: sessionCookies, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrfToken: logoutPageToken }) });
   assert.equal(logout.status, 303);
-  assert.equal(await db.session.findUnique({ where: { id: stored.id } }), null);
+  assert.ok((await db.session.findUniqueOrThrow({ where: { id: stored.id } })).revokedAt);
 });
 
 test("mobile login and invalid credentials share a generic authentication failure", async () => {
@@ -171,7 +185,7 @@ test("password recovery is generic, stores only hashed expiring tokens, invalida
   const changed = await fetch(`${baseUrl}/reset-password/`, { method: "POST", headers: { origin: baseUrl, cookie: resetCookies, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ csrfToken: resetCsrf, token, password: newPassword, confirmPassword: newPassword }) });
   assert.equal(changed.status, 200);
   assert.match(await changed.text(), /Your password has been changed/);
-  assert.equal(await db.session.count({ where: { userId } }), 0);
+  assert.equal(await db.session.count({ where: { userId, revokedAt: null } }), 0);
   assert.equal(await db.passwordResetToken.count({ where: { userId, isUsed: false } }), 0);
   assert.equal(await verifyPassword((await db.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true } })).passwordHash, newPassword), true);
   assert.equal(await reset.resetPassword(token, newPassword), false, "reset tokens cannot be replayed");

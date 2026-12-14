@@ -18,7 +18,7 @@ export function roleHasPermission(role: string, permission: AdminPermission): bo
 
 export function requirePermission(permission: AdminPermission) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    if (!req.auth || req.auth.authContext !== "ADMIN" || !req.auth.roles.some((role) => roleHasPermission(role, permission))) {
+    if (!req.auth || req.auth.authContext !== "ADMIN" || req.auth.assuranceLevel < 2 || !req.auth.lastMfaAt || !req.auth.roles.some((role) => roleHasPermission(role, permission))) {
       res.status(req.auth ? 403 : 401).send("Access denied.");
       return;
     }

@@ -306,7 +306,7 @@ test("authenticated customer can link Google, with provider-subject conflict pro
   const association = await db.externalIdentity.findUniqueOrThrow({ where: { provider_subject: { provider: "google", subject: linkClaims.subject } } });
   assert.equal(association.userId, target.id);
   assert.equal(association.profileCompleted, true);
-  assert.equal(await db.session.findUnique({ where: { tokenHash: hashOpaqueToken(oldSession.sessionToken) } }), null);
+  assert.ok((await db.session.findUniqueOrThrow({ where: { tokenHash: hashOpaqueToken(oldSession.sessionToken) } })).revokedAt);
 });
 
 test("Google-only identity cannot be unlinked as its last usable authentication method", async () => {

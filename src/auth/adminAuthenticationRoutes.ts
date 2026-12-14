@@ -22,7 +22,7 @@ export interface AdminAuthenticationRouterOptions { db?: PrismaClient; sessions:
 function secure(req: Request): boolean { return process.env.NODE_ENV === "production" || req.secure; }
 function challengeCookieName(req: Request): string { return secure(req) ? CHALLENGE_COOKIE_SECURE : CHALLENGE_COOKIE; }
 function csrfCookieName(req: Request): string { return secure(req) ? CSRF_COOKIE_SECURE : CSRF_COOKIE; }
-function noStore(res: Response): void { res.setHeader("Cache-Control", "no-store, private"); res.setHeader("Referrer-Policy", "no-referrer"); }
+function noStore(res: Response): void { res.setHeader("Cache-Control", "no-store, private"); res.setHeader("Referrer-Policy", "strict-origin"); }
 function issuePreAuth(req: Request, res: Response): string {
   const token = createPreAuthCsrfToken();
   res.cookie(secure(req) ? "__Host-UserStoreAdminPreAuth" : "UserStoreAdminPreAuth", token.cookie, { httpOnly: true, secure: secure(req), sameSite: "strict", path: "/", maxAge: 30 * 60_000 });

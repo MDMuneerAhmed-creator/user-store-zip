@@ -6,6 +6,7 @@
     <% if (unavailable) { %><p class="us-register-unavailable" role="status">Sign-in is temporarily unavailable. Please try again later.</p><% } %>
     <form method="post" action="/login/" autocomplete="on">
       <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+      <input type="hidden" name="returnTo" value="<%= returnTo %>">
       <div class="us-field"><label for="identifier">Customer ID or mobile number</label><input id="identifier" name="identifier" required maxlength="254" autocomplete="username" inputmode="text"></div>
       <div class="us-field"><label for="password">Password</label><div class="us-password-control"><input id="password" name="password" type="password" required maxlength="1024" autocomplete="current-password"><button class="us-password-toggle" type="button" data-password-toggle="password" aria-pressed="false">Show</button></div></div>
       <button class="us-btn us-btn-primary us-register-submit" type="submit" <%= unavailable ? 'disabled' : '' %>><span data-submit-label>Sign in</span></button>

@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { readAdminSessionCookie, readSessionCookie, setAdminSessionCookie } from "./cookies.js";
+import { readAdminSessionCookie, readSessionCookie, setAdminSessionCookie, setSessionCookie } from "./cookies.js";
 import { readCookie } from "./preAuthCsrf.js";
 import { SessionService } from "./sessionService.js";
 
@@ -16,10 +16,18 @@ export function loadSession(sessionService = new SessionService()) {
         const csrfName = secure ? "__Host-UserStoreAdminSessionCsrf" : "UserStoreAdminSessionCsrf";
         const csrf = readCookie(req.get("cookie"), csrfName);
         if (csrf) res.cookie(csrfName, csrf, { httpOnly: true, secure, sameSite: "strict", path: "/", maxAge: remaining });
+      } else if (!adminPath && req.auth?.authContext === "CUSTOMER") {
+        const customerToken = readSessionCookie(req, secure);
+        if (customerToken) setSessionCookie(res, customerToken, secure, Math.max(0, req.auth.expiresAt.getTime() - Date.now()));
+        const csrfName = secure ? "__Host-UserStoreSessionCsrf" : "UserStoreSessionCsrf";
+        const csrf = readCookie(req.get("cookie"), csrfName);
+        if (csrf) res.cookie(csrfName, csrf, { httpOnly: true, secure, sameSite: "strict", path: "/", maxAge: Math.max(0, req.auth.expiresAt.getTime() - Date.now()) });
       }
       next();
-    } catch (error) {
-      next(error);
+    } catch {
+      req.auth = undefined;
+      req.authUnavailable = true;
+      next();
     }
   };
 }

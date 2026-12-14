@@ -1,0 +1,59 @@
+<%- include('../partials/header', { title: 'Account security | User Store', currentPath: '/account/security/' }) %>
+<section class="us-register-page"><div class="us-container us-register-container">
+  <div class="us-register-intro"><span class="us-register-eyebrow">ACCOUNT SECURITY</span><h1>Security settings</h1><p>Manage sign-in methods and active sessions for your account.</p></div>
+  <div class="us-register-card us-auth-card">
+    <% if (notice) { %><p class="us-register-notice" role="status"><%= notice %></p><% } %>
+    <dl class="us-account-details">
+      <div><dt>Customer ID</dt><dd><%= account.customerId || 'Not assigned' %></dd></div>
+      <div><dt>Email verification</dt><dd><%= account.isEmailVerified ? 'Verified' : 'Not verified' %></dd></div>
+      <div><dt>Mobile verification</dt><dd><%= account.isPhoneVerified ? 'Verified' : 'Not verified' %></dd></div>
+      <div><dt>Sign-in methods</dt><dd><%= account.authenticationMethods.join(', ') || 'No sign-in method' %></dd></div>
+    </dl>
+    <section id="password" aria-labelledby="password-heading">
+      <h2 id="password-heading"><%= account.hasLocalPassword ? 'Change password' : 'Set a password' %></h2>
+      <% if (!recentAuthentication) { %>
+        <p>Verify your identity before changing sign-in settings. This verification lasts five minutes.</p>
+        <% if (account.hasLocalPassword) { %>
+          <form method="post" action="/account/security/reauth/">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <div class="us-field"><label for="currentPassword">Current password</label><input id="currentPassword" name="currentPassword" type="password" required autocomplete="current-password" maxlength="1024"></div>
+            <button class="us-btn us-btn-secondary" type="submit">Verify password</button>
+          </form>
+        <% } %>
+        <% if (account.authenticationMethods.includes('Google')) { %>
+          <form method="post" action="/auth/google/reauth"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="us-btn us-btn-secondary" type="submit">Verify with Google</button></form>
+        <% } %>
+      <% } else { %>
+        <p>Identity verified. You can update your password or manage sessions for five minutes.</p>
+        <form method="post" action="/account/security/password/">
+          <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+          <div class="us-field"><label for="newPassword">New password</label><input id="newPassword" name="newPassword" type="password" required minlength="15" maxlength="1024" autocomplete="new-password"></div>
+          <div class="us-field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" name="confirmPassword" type="password" required minlength="15" maxlength="1024" autocomplete="new-password"></div>
+          <button class="us-btn us-btn-primary" type="submit"><%= account.hasLocalPassword ? 'Change password' : 'Set password' %></button>
+        </form>
+      <% } %>
+    </section>
+    <section id="sessions" aria-labelledby="sessions-heading">
+      <h2 id="sessions-heading">Active sessions</h2>
+      <p>Sessions are listed by approximate device. IP addresses and session tokens are never shown.</p>
+      <% if (account.sessions.length) { %>
+        <ul class="us-account-sessions">
+          <% account.sessions.forEach((session) => { %>
+            <li>
+              <strong><%= session.device %><%= session.current ? ' · This session' : '' %></strong>
+              <span>Signed in: <time datetime="<%= session.createdAt.toISOString() %>"><%= session.createdAt.toLocaleString() %></time></span>
+              <span>Last activity: <time datetime="<%= session.lastActivityAt.toISOString() %>"><%= session.lastActivityAt.toLocaleString() %></time></span>
+              <span>Expires: <time datetime="<%= session.expiresAt.toISOString() %>"><%= session.expiresAt.toLocaleString() %></time></span>
+              <% if (recentAuthentication) { %><form method="post" action="/account/sessions/<%= session.id %>/revoke/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="us-btn us-btn-secondary" type="submit">Revoke session</button></form><% } %>
+            </li>
+          <% }); %>
+        </ul>
+        <% if (recentAuthentication && account.sessions.some((session) => !session.current)) { %>
+          <form method="post" action="/account/sessions/revoke-others/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="us-btn us-btn-secondary" type="submit">Sign out of all other sessions</button></form>
+        <% } %>
+      <% } else { %><p>No active sessions were found.</p><% } %>
+    </section>
+    <p><a href="/account/">Return to account</a></p>
+  </div>
+</div></section>
+<%- include('../partials/footer') %>

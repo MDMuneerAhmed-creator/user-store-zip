@@ -97,7 +97,7 @@ export class PasswordResetService {
           data: { passwordHash },
         });
         if (updated.count !== 1) throw new ResetTokenRejected();
-        await tx.session.deleteMany({ where: { userId: candidate.userId } });
+        await tx.session.updateMany({ where: { userId: candidate.userId, revokedAt: null }, data: { revokedAt: this.now() } });
         await tx.passwordResetToken.deleteMany({ where: { userId: candidate.userId, id: { not: candidate.id } } });
       });
     } catch (error) {

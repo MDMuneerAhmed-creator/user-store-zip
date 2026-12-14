@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { AuthPrincipal } from "./sessionService.js";
 import { logSecurityEvent } from "./securityLogger.js";
+import type { RoutePolicyMatch } from "./routeAccessPolicy.js";
 
 export type AuthRole = "CUSTOMER" | "ADMIN" | "SUPER_ADMIN";
 
@@ -8,6 +9,8 @@ declare global {
   namespace Express {
     interface Request {
       auth?: AuthPrincipal;
+      authUnavailable?: boolean;
+      routeAccess?: RoutePolicyMatch;
     }
   }
 }

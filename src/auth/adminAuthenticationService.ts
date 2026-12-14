@@ -153,7 +153,7 @@ export class AdminAuthenticationService {
       const consumed = await tx.adminMfaRecoveryCode.updateMany({ where: { userId: user.id, codeHash: hashRecoveryCode(recoveryCode), usedAt: null }, data: { usedAt: now } });
       if (!consumed.count) return false;
       await tx.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(newPassword) } });
-      await tx.session.deleteMany({ where: { userId: user.id } });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } });
       await tx.adminAuthChallenge.deleteMany({ where: { userId: user.id } });
       await tx.adminMfaRecoveryCode.deleteMany({ where: { userId: user.id, usedAt: null } });
       await tx.auditLog.create({ data: { userId: user.id, action: "ADMIN_CREDENTIAL_RECOVERED", entityType: "administrator", entityId: user.id, newValuesJson: JSON.stringify({ sessionRevocation: true, method: "recovery_code" }) } });

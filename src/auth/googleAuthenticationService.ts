@@ -26,7 +26,7 @@ export interface GoogleAuthenticationOptions {
   legalDocumentsApproved?: boolean;
 }
 export interface GoogleAuthorizationStart { state: string; authorizationUrl: string; }
-export interface GoogleCallbackResult { sessionToken: string; csrfToken: string; expiresAt: Date; userId: number; needsProfileCompletion: boolean; }
+export interface GoogleCallbackResult { sessionToken: string; csrfToken: string; expiresAt: Date; sessionId: number; userId: number; needsProfileCompletion: boolean; reauthenticated: boolean; }
 
 function stateMatches(left: string, right: string): boolean {
   const a = Buffer.from(left, "utf8"); const b = Buffer.from(right, "utf8");
@@ -55,9 +55,9 @@ export class GoogleAuthenticationService {
     this.legalDocumentsApproved = options.legalDocumentsApproved ?? process.env.REGISTRATION_LEGAL_DOCUMENTS_APPROVED === "true";
   }
 
-  async begin(purpose: "login" | "link", linkUserId?: number): Promise<GoogleAuthorizationStart> {
+  async begin(purpose: "login" | "link" | "reauth", linkUserId?: number): Promise<GoogleAuthorizationStart> {
     const config = readGoogleOAuthConfig();
-    if (!config || (purpose === "link" && !linkUserId)) throw new GoogleAuthenticationFailure();
+    if (!config || (purpose !== "login" && !linkUserId)) throw new GoogleAuthenticationFailure();
     const state = randomBytes(32).toString("base64url");
     const nonce = randomBytes(32).toString("base64url");
     const codeVerifier = randomBytes(32).toString("base64url");
@@ -67,7 +67,7 @@ export class GoogleAuthenticationService {
       await tx.oAuthAuthorizationTransaction.deleteMany({ where: { provider: GOOGLE_PROVIDER, expiresAt: { lte: now } } });
       await tx.oAuthAuthorizationTransaction.create({ data: {
         provider: GOOGLE_PROVIDER, stateHash: createHash("sha256").update(state).digest("hex"), nonce, codeVerifier,
-        purpose, linkUserId: purpose === "link" ? linkUserId : null,
+        purpose, linkUserId: purpose !== "login" ? linkUserId : null,
         expiresAt: new Date(now.getTime() + GOOGLE_OAUTH_TRANSACTION_TTL_MS),
       } });
     });
@@ -99,7 +99,8 @@ export class GoogleAuthenticationService {
     const config = readGoogleOAuthConfig();
     if (!config) throw new GoogleAuthenticationFailure();
     const transaction = await this.consumeTransaction(input.cookieState, input.callbackState);
-    if (transaction.purpose === "link" && (!input.currentUserId || input.currentUserId !== transaction.linkUserId)) throw new GoogleAuthenticationFailure();
+    if (!["login", "link", "reauth"].includes(transaction.purpose)) throw new GoogleAuthenticationFailure();
+    if (transaction.purpose !== "login" && (!input.currentUserId || input.currentUserId !== transaction.linkUserId)) throw new GoogleAuthenticationFailure();
     let claims: GoogleVerifiedClaims;
     try {
       claims = await this.options.oidc.verifyCallback({ callbackUrl: input.callbackUrl, redirectUri: config.redirectUri, state: input.callbackState, nonce: transaction.nonce, codeVerifier: transaction.codeVerifier });
@@ -109,7 +110,7 @@ export class GoogleAuthenticationService {
 
     let userId: number;
     let needsProfileCompletion = false;
-    if (transaction.purpose === "link") {
+    if (transaction.purpose === "link" || transaction.purpose === "reauth") {
       userId = transaction.linkUserId!;
       try {
         await this.db.$transaction(async (tx) => {
@@ -119,11 +120,14 @@ export class GoogleAuthenticationService {
           if (existing && existing.userId !== userId) throw new GoogleAuthenticationFailure();
           const currentProvider = await tx.externalIdentity.findUnique({ where: { userId_provider: { userId, provider: GOOGLE_PROVIDER } }, select: { subject: true } });
           if (currentProvider && currentProvider.subject !== claims.subject) throw new GoogleAuthenticationFailure();
-          if (currentProvider) await tx.externalIdentity.update({ where: { userId_provider: { userId, provider: GOOGLE_PROVIDER } }, data: { profileCompleted: true } });
-          else await tx.externalIdentity.create({ data: { userId, provider: GOOGLE_PROVIDER, subject: claims.subject, profileCompleted: true } });
+          if (transaction.purpose === "reauth" && (!currentProvider || currentProvider.subject !== claims.subject)) throw new GoogleAuthenticationFailure();
+          if (transaction.purpose === "link") {
+            if (currentProvider) await tx.externalIdentity.update({ where: { userId_provider: { userId, provider: GOOGLE_PROVIDER } }, data: { profileCompleted: true } });
+            else await tx.externalIdentity.create({ data: { userId, provider: GOOGLE_PROVIDER, subject: claims.subject, profileCompleted: true } });
+          }
         });
       } catch { throw new GoogleAuthenticationFailure(); }
-      logSecurityEvent("google_identity.linked", userId, this.options.logSink);
+      if (transaction.purpose === "link") logSecurityEvent("google_identity.linked", userId, this.options.logSink);
     } else {
       const identity = await this.db.externalIdentity.findUnique({
         where: { provider_subject: { provider: GOOGLE_PROVIDER, subject: claims.subject } },
@@ -159,8 +163,9 @@ export class GoogleAuthenticationService {
       }
     }
 
-    const session = await this.sessions.rotateForUser(userId, input.metadata?.previousSessionToken, input.metadata);
-    return { sessionToken: session.sessionToken, csrfToken: session.csrfToken, expiresAt: session.expiresAt, userId, needsProfileCompletion };
+    const reauthenticated = transaction.purpose === "reauth";
+    const session = await this.sessions.rotateForUser(userId, input.metadata?.previousSessionToken, input.metadata, { recentAuthAt: this.now() });
+    return { sessionToken: session.sessionToken, csrfToken: session.csrfToken, expiresAt: session.expiresAt, sessionId: session.sessionId, userId, needsProfileCompletion, reauthenticated };
   }
 
   async completeProfile(userId: number, raw: Record<string, unknown>): Promise<void> {

@@ -252,7 +252,7 @@ test("recovery code is one-use and recovery revokes sessions", async () => {
   await db.adminMfaRecoveryCode.create({ data: { userId: adminId, codeHash: storedHash } });
   const live = await sessions.rotateForUser(adminId, undefined, {}, { authContext: "ADMIN", lastMfaAt: new Date(), assuranceLevel: 2 });
   const ok = await service.recoverWithCode(email, code, `Recovered Password ${suffix}!Aa8`);
-  assert.equal(ok, true); assert.equal(await db.session.count({ where: { id: live.sessionId } }), 0);
+  assert.equal(ok, true); assert.ok((await db.session.findUniqueOrThrow({ where: { id: live.sessionId } })).revokedAt);
   assert.equal(await service.recoverWithCode(email, code, `Recovered Password Again ${suffix}!Aa9`), false);
 });
 
@@ -262,7 +262,7 @@ test("role changes require recent super-admin MFA, reject self-demotion and revo
   await assert.rejects(() => changeAdministratorRole(db, fakePrincipal(adminId, "ADMIN"), admin.id, "SUPER_ADMIN"), AdminSecurityChangeDenied);
   await assert.rejects(() => changeAdministratorRole(db, fakePrincipal(superAdminId), superAdminId, "ADMIN"), AdminSecurityChangeDenied);
   await changeAdministratorRole(db, fakePrincipal(superAdminId), admin.id, "SUPER_ADMIN");
-  assert.equal(await db.session.count({ where: { id: targetSession.sessionId } }), 0);
+  assert.ok((await db.session.findUniqueOrThrow({ where: { id: targetSession.sessionId } })).revokedAt);
 });
 
 test("disabling an administrator revokes sessions and prevents future login", async () => {
@@ -270,7 +270,7 @@ test("disabling an administrator revokes sessions and prevents future login", as
   const target = await db.user.create({ data: { email: targetEmail, fullName: "Synthetic disabled target", passwordHash: await hashPassword(adminPassword), isActive: true, isEmailVerified: true, roles: { create: { role: { connect: { id: adminRoleId } } } } }, select: { id: true } }); ids.push(target.id);
   const session = await sessions.rotateForUser(target.id, undefined, {}, { authContext: "ADMIN", lastMfaAt: new Date(), assuranceLevel: 2 });
   await disableAdministrator(db, fakePrincipal(superAdminId), target.id);
-  assert.equal(await db.session.count({ where: { id: session.sessionId } }), 0);
+  assert.ok((await db.session.findUniqueOrThrow({ where: { id: session.sessionId } })).revokedAt);
   assert.equal(await sessions.resolve(session.sessionToken, new Date(), "ADMIN"), undefined);
 });
 
@@ -299,6 +299,7 @@ test("pre-migration public customer sessions remain usable while admin authentic
   const missingAdminSchema = Object.assign(new Error("column sessions.auth_context does not exist"), { code: "P2022", meta: { column: "sessions.auth_context" } });
   const legacyDb = {
     $transaction: async (work: (tx: unknown) => Promise<unknown>) => work({ session: {
+      updateMany: async () => ({ count: 0 }),
       deleteMany: async () => ({ count: 1 }),
       create: async ({ data }: { data: Record<string, unknown> }) => { createInputs.push(data); if ("authContext" in data) throw missingAdminSchema; return { id: 8, expiresAt: data.expiresAt }; },
     } }),

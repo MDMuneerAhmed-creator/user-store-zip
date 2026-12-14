@@ -8,6 +8,7 @@ import { AuthPrincipal, SessionService } from "./sessionService.js";
 import { GoogleAuthenticationFailure, GoogleAuthenticationService, GoogleProfileValidationFailure } from "./googleAuthenticationService.js";
 import { GOOGLE_CALLBACK_PATH, isGoogleOAuthConfigured, readGoogleOAuthConfig } from "./googleOidc.js";
 import { logSecurityEvent } from "./securityLogger.js";
+import { requestOriginAllowed } from "./authenticationMiddleware.js";
 
 const GOOGLE_STATE_COOKIE = "UserStoreGoogleState";
 const GOOGLE_STATE_COOKIE_SECURE = "__Host-UserStoreGoogleState";
@@ -22,15 +23,10 @@ export interface GoogleAuthenticationRouteOptions {
 function secureRequest(req: Request): boolean { return process.env.NODE_ENV === "production" || req.secure; }
 function stateCookieName(req: Request): string { return secureRequest(req) ? GOOGLE_STATE_COOKIE_SECURE : GOOGLE_STATE_COOKIE; }
 function sessionCsrfName(req: Request): string { return secureRequest(req) ? SESSION_CSRF_COOKIE_SECURE : SESSION_CSRF_COOKIE; }
-function noStore(res: Response): void { res.setHeader("Cache-Control", "no-store, private"); res.setHeader("Referrer-Policy", "no-referrer"); }
+function noStore(res: Response): void { res.setHeader("Cache-Control", "no-store, private"); res.setHeader("Referrer-Policy", "strict-origin"); }
 function customerOnly(principal: AuthPrincipal | undefined): boolean { return Boolean(principal && principal.roles.length === 1 && principal.roles[0] === "CUSTOMER"); }
 function originIsAllowed(req: Request): boolean {
-  const configured = process.env.APP_URL?.trim();
-  let expected: string;
-  try { expected = configured ? new URL(configured).origin : `${req.protocol}://${req.get("host") || ""}`; } catch { return false; }
-  let provided = req.get("origin");
-  if (!provided && req.get("referer")) { try { provided = new URL(req.get("referer")!).origin; } catch { return false; } }
-  try { return Boolean(provided && provided !== "null" && new URL(provided).origin === expected); } catch { return false; }
+  return requestOriginAllowed(req);
 }
 function sessionCsrfCookie(req: Request): string | undefined { return readCookie(req.get("cookie"), sessionCsrfName(req)); }
 function checkSessionCsrf(req: Request): boolean {
@@ -44,7 +40,7 @@ function clearSessionCsrf(req: Request, res: Response): void {
   res.clearCookie(sessionCsrfName(req), { httpOnly: true, secure: secureRequest(req), sameSite: "strict", path: "/" });
 }
 function issueSession(req: Request, res: Response, token: string, csrf: string, expiry: Date): void {
-  setSessionCookie(res, token, secureRequest(req));
+  setSessionCookie(res, token, secureRequest(req), expiry.getTime() - Date.now());
   res.cookie(sessionCsrfName(req), csrf, { httpOnly: true, secure: secureRequest(req), sameSite: "strict", path: "/", maxAge: expiry.getTime() - Date.now() });
 }
 function callbackUrlFromRequest(req: Request): URL | undefined {
@@ -85,6 +81,18 @@ export function createGoogleAuthenticationRouter(options: GoogleAuthenticationRo
     } catch { logSecurityEvent("google_oauth.link_start_failed", req.auth!.userId); res.redirect(303, "/account/?google=failed"); }
   });
 
+  router.post("/auth/google/reauth", async (req: Request, res: Response) => {
+    noStore(res);
+    if (!customerOnly(req.auth) || !checkSessionCsrf(req)) { res.status(403).send("Request could not be verified."); return; }
+    const service = options.getGoogleAuthenticationService();
+    if (!service || !isGoogleOAuthConfigured()) { res.status(503).send("Google reauthentication is unavailable."); return; }
+    try {
+      const started = await service.begin("reauth", req.auth!.userId);
+      res.cookie(stateCookieName(req), started.state, { httpOnly: true, secure: secureRequest(req), sameSite: "lax", path: "/", maxAge: 10 * 60 * 1000 });
+      res.redirect(303, started.authorizationUrl);
+    } catch { logSecurityEvent("google_oauth.reauth_start_failed", req.auth!.userId); res.status(503).send("Google reauthentication is unavailable."); }
+  });
+
   router.get(GOOGLE_CALLBACK_PATH, async (req: Request, res: Response) => {
     noStore(res);
     const state = typeof req.query.state === "string" ? req.query.state : "";
@@ -101,7 +109,7 @@ export function createGoogleAuthenticationRouter(options: GoogleAuthenticationRo
       });
       issueSession(req, res, result.sessionToken, result.csrfToken, result.expiresAt);
       logSecurityEvent("google_oauth.succeeded", result.userId);
-      res.redirect(303, result.needsProfileCompletion ? "/profile/complete/" : "/account/");
+      res.redirect(303, result.reauthenticated ? "/account/security/?reauth=complete" : result.needsProfileCompletion ? "/profile/complete/" : "/account/");
     } catch (error) {
       logSecurityEvent("google_oauth.failed");
       if (error instanceof GoogleAuthenticationFailure) { res.redirect(303, "/login/?google=failed"); return; }
@@ -147,6 +155,8 @@ export function createGoogleAuthenticationRouter(options: GoogleAuthenticationRo
   router.post("/auth/google/unlink", async (req: Request, res: Response) => {
     noStore(res);
     if (!customerOnly(req.auth) || !checkSessionCsrf(req)) { res.status(403).send("Request could not be verified."); return; }
+    const recentAuth = req.auth!.recentAuthAt?.getTime() ?? 0;
+    if (recentAuth < Date.now() - 5 * 60_000 || recentAuth > Date.now() + 30_000) { res.redirect(303, "/account/security/?reauth=required#password"); return; }
     const service = options.getGoogleAuthenticationService();
     if (!service) { res.redirect(303, "/account/?google=unavailable"); return; }
     try {

@@ -24,7 +24,7 @@ export async function changeAdministratorRole(db: PrismaClient, actor: AuthPrinc
       if (!next) throw new AdminSecurityChangeDenied();
       await tx.userRole.deleteMany({ where: { userId: targetUserId } });
       await tx.userRole.create({ data: { userId: targetUserId, roleId: next.id } });
-      await tx.session.deleteMany({ where: { userId: targetUserId, authContext: "ADMIN" } });
+      await tx.session.updateMany({ where: { userId: targetUserId, authContext: "ADMIN", revokedAt: null }, data: { revokedAt: new Date() } });
       await tx.auditLog.create({ data: { userId: actor.userId, action: "ADMIN_ROLE_CHANGED", entityType: "administrator", entityId: targetUserId, oldValuesJson: JSON.stringify({ role: previous }), newValuesJson: JSON.stringify({ role: newRole }) } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     logSecurityEvent("admin.security_change", actor.userId);
@@ -45,7 +45,7 @@ export async function disableAdministrator(db: PrismaClient, actor: AuthPrincipa
         if (activeSuperAdmins <= 1) throw new AdminSecurityChangeDenied();
       }
       await tx.user.update({ where: { id: targetUserId }, data: { isActive: false } });
-      await tx.session.deleteMany({ where: { userId: targetUserId } });
+      await tx.session.updateMany({ where: { userId: targetUserId, revokedAt: null }, data: { revokedAt: new Date() } });
       await tx.adminAuthChallenge.deleteMany({ where: { userId: targetUserId } });
       await tx.auditLog.create({ data: { userId: actor.userId, action: "ADMIN_ACCOUNT_DISABLED", entityType: "administrator", entityId: targetUserId, oldValuesJson: JSON.stringify({ active: target.isActive }), newValuesJson: JSON.stringify({ active: false }) } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

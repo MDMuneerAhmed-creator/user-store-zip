@@ -4321,3 +4321,5 @@ body.us-modal-open {
 .us-account-identities h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
 .us-account-identities form { margin-top: .75rem; }
 @media (max-width: 640px) { .us-register-page { padding: 2rem 0 3rem; } .us-register-grid { grid-template-columns: 1fr; } .us-field-wide { grid-column: auto; } .us-register-card { border-radius: 15px; } }
+/* Authenticated account session list: clear, responsive, and free of device identifiers. */
+.us-account-sessions{list-style:none;padding:0;display:grid;gap:14px}.us-account-sessions li{display:grid;gap:7px;padding:16px;border:1px solid #dce4ea;border-radius:12px;background:#fff}.us-account-sessions li span{color:#5e6c79}.us-account-sessions form{margin-top:6px}

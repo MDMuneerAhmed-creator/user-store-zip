@@ -118,6 +118,10 @@ import { createGoogleAuthenticationRouter } from "./src/auth/googleAuthenticatio
 import { createAdminAuthenticationRouter } from "./src/auth/adminAuthenticationRoutes.js";
 import { GoogleAuthenticationService } from "./src/auth/googleAuthenticationService.js";
 import { createGoogleOidcAdapter, isGoogleOAuthConfigured } from "./src/auth/googleOidc.js";
+import { enforceRouteAccess } from "./src/auth/routeAccessPolicy.js";
+import { createCustomerAccountSecurityRouter } from "./src/auth/customerAccountSecurityRoutes.js";
+import { createAdminSessionRouter } from "./src/auth/adminSessionRoutes.js";
+import { startAuthenticationMaintenanceScheduler } from "./src/auth/authMaintenance.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -152,7 +156,7 @@ const CONTENT_SECURITY_POLICY = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: https:",
   "connect-src 'self'",
-  "frame-ancestors *",
+  "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -160,6 +164,7 @@ const CONTENT_SECURITY_POLICY = [
 
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader(
     "Permissions-Policy",
@@ -167,6 +172,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   );
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+  if (process.env.NODE_ENV === "production" && req.secure) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 
   const configuredBase = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
   const hostHeader = req.get("host");
@@ -213,7 +219,7 @@ app.use(
 );
 
 if (getDataSourceMode() === "postgres") {
-  app.use(loadSession(authenticationSessions), (req: Request, res: Response, next: NextFunction) => {
+  app.use(loadSession(authenticationSessions), enforceRouteAccess, (req: Request, res: Response, next: NextFunction) => {
     res.locals.authUser = req.auth;
     res.locals.authRoutesAvailable = true;
     if (req.auth) res.setHeader("Cache-Control", "no-store, private");
@@ -229,6 +235,7 @@ if (getDataSourceMode() === "postgres") {
       try { return getRegistrationService(); } catch { return undefined; }
     },
   }));
+  app.use(createCustomerAccountSecurityRouter({ sessions: authenticationSessions }));
   app.use(createGoogleAuthenticationRouter({
     sessionService: authenticationSessions,
     getGoogleAuthenticationService: () => {
@@ -239,6 +246,7 @@ if (getDataSourceMode() === "postgres") {
     },
   }));
   app.use(createAdminAuthenticationRouter({ sessions: authenticationSessions }));
+  app.use(createAdminSessionRouter(authenticationSessions));
 }
 
 app.locals.site = siteConfig;
@@ -1630,6 +1638,9 @@ app.use((_err: unknown, req: Request, res: Response, _next: NextFunction) => {
 export { app };
 
 if (process.env.USER_STORE_DISABLE_LISTEN !== "1") {
+  if (getDataSourceMode() === "postgres" && process.env.AUTH_MAINTENANCE_ENABLED === "true" && process.env.NODE_ENV !== "test") {
+    startAuthenticationMaintenanceScheduler(prisma as never);
+  }
   const server = app.listen(PORT, HOST, () => {
     console.log(`User Store server listening on http://${HOST}:${PORT}`);
   });

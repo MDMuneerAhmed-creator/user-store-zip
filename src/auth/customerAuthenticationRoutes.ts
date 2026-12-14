@@ -10,6 +10,8 @@ import { isValidCsrfToken } from "./csrf.js";
 import { AuthPrincipal, SessionService } from "./sessionService.js";
 import { logSecurityEvent } from "./securityLogger.js";
 import { isGoogleOAuthConfigured } from "./googleOidc.js";
+import { requestOriginAllowed } from "./authenticationMiddleware.js";
+import { safeLocalRedirect } from "./routeAccessPolicy.js";
 
 const PREAUTH_COOKIE = "UserStorePreAuth";
 const PREAUTH_COOKIE_SECURE = "__Host-UserStorePreAuth";
@@ -33,7 +35,9 @@ function sessionCsrfCookieName(req: Request): string { return secureRequest(req)
 
 function noStore(res: Response): void {
   res.setHeader("Cache-Control", "no-store, private");
-  res.setHeader("Referrer-Policy", "no-referrer");
+  // Preserve the origin signal Chrome sends on same-origin POST forms while
+  // withholding paths and query strings from downstream referrers.
+  res.setHeader("Referrer-Policy", "strict-origin");
 }
 
 function issuePreAuthCsrf(req: Request, res: Response): string {
@@ -49,30 +53,22 @@ function clearPreAuthCsrf(req: Request, res: Response): void {
 }
 
 function originIsAllowed(req: Request): boolean {
-  const configured = (process.env.APP_URL || "").trim();
-  let expected: string;
-  try { expected = configured ? new URL(configured).origin : `${req.protocol}://${req.get("host") || ""}`; }
-  catch { return false; }
-  let provided = req.get("origin");
-  if (!provided && req.get("referer")) {
-    try { provided = new URL(req.get("referer")!).origin; } catch { return false; }
-  }
-  if (!provided || provided === "null") return false;
-  try { return new URL(provided).origin === expected; } catch { return false; }
+  return requestOriginAllowed(req);
 }
 
 function validPreAuthRequest(req: Request): boolean {
-  if (!originIsAllowed(req)) return false;
   const token = typeof req.body?.csrfToken === "string" ? req.body.csrfToken : undefined;
-  return verifyPreAuthCsrf(readCookie(req.get("cookie"), preAuthCookieName(req)), token);
+  const cookie = readCookie(req.get("cookie"), preAuthCookieName(req));
+  return originIsAllowed(req) && verifyPreAuthCsrf(cookie, token);
 }
 
 function renderLogin(req: Request, res: Response, error = "", unavailable = false): void {
   noStore(res);
   let csrfToken = "";
   try { csrfToken = issuePreAuthCsrf(req, res); } catch { unavailable = true; }
+  const returnTo = safeLocalRedirect(req.body?.returnTo ?? req.query.returnTo);
   res.status(unavailable ? 503 : error ? 401 : 200).render("core/login", {
-    currentPath: "/login/", csrfToken, error, unavailable, googleAuthEnabled: isGoogleOAuthConfigured(),
+    currentPath: "/login/", csrfToken, error, unavailable, returnTo, googleAuthEnabled: isGoogleOAuthConfigured(),
     metaDescription: "Sign in to your User Store customer account.",
   });
 }
@@ -114,7 +110,7 @@ export function createCustomerAuthenticationRouter(options: CustomerAuthenticati
   router.get("/login/", (req: Request, res: Response) => {
     noStore(res);
     if (isCustomer(req.auth)) { res.redirect(303, "/account/"); return; }
-    const googleStatus = req.query.google === "failed" ? "Google sign-in could not be completed. If you already have an account, sign in with it and link Google from your account." :
+    const googleStatus = req.query.password === "changed" ? "Your password has been updated. Sign in again with your new password." : req.query.google === "failed" ? "Google sign-in could not be completed. If you already have an account, sign in with it and link Google from your account." :
       req.query.google === "unavailable" ? "Google sign-in is not configured yet." : "";
     renderLogin(req, res, googleStatus, !options.getAuthenticationService());
   });
@@ -131,12 +127,12 @@ export function createCustomerAuthenticationRouter(options: CustomerAuthenticati
         ipAddress: req.ip || "unknown", userAgent: req.get("user-agent") || undefined,
         previousSessionToken: readSessionCookie(req, secureRequest(req)),
       });
-      setSessionCookie(res, result.session.sessionToken, secureRequest(req));
+      setSessionCookie(res, result.session.sessionToken, secureRequest(req), result.session.expiresAt.getTime() - Date.now());
       res.cookie(sessionCsrfCookieName(req), result.session.csrfToken, {
         httpOnly: true, secure: secureRequest(req), sameSite: "strict", path: "/", maxAge: result.session.expiresAt.getTime() - Date.now(),
       });
       clearPreAuthCsrf(req, res);
-      res.redirect(303, "/account/");
+      res.redirect(303, safeLocalRedirect(req.body?.returnTo));
     } catch (error) {
       if (error instanceof AuthenticationFailure) { renderLogin(req, res, "Unable to sign in with those details."); return; }
       logSecurityEvent("authentication.infrastructure_failure");

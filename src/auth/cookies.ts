@@ -24,9 +24,9 @@ export function sessionCookieOptions(production = process.env.NODE_ENV === "prod
   };
 }
 
-export function setSessionCookie(res: Response, sessionToken: string, production?: boolean): void {
+export function setSessionCookie(res: Response, sessionToken: string, production?: boolean, maxAgeMs = SESSION_COOKIE_MAX_AGE_MS): void {
   const isProduction = production ?? process.env.NODE_ENV === "production";
-  res.cookie(sessionCookieName(isProduction), sessionToken, sessionCookieOptions(isProduction));
+  res.cookie(sessionCookieName(isProduction), sessionToken, { ...sessionCookieOptions(isProduction), maxAge: Math.max(0, maxAgeMs) });
 }
 
 export function setAdminSessionCookie(res: Response, sessionToken: string, maxAge: number, production?: boolean): void {
