@@ -104,7 +104,7 @@ test("successful registration creates inactive CUSTOMER with unique ID and Argon
   assert.equal(user.isPhoneVerified, false);
   assert.deepEqual(user.roles.map((role) => role.role.name), ["CUSTOMER"]);
   assert.notEqual(user.passwordHash, input.password);
-  assert.equal(await verifyPassword(user.passwordHash, String(input.password)), true);
+  assert.equal(await verifyPassword(user.passwordHash!, String(input.password)), true);
   assert.equal(user.emailVerificationTokens.length, 1);
   assert.notEqual(user.emailVerificationTokens[0]?.tokenHash, new URL(delivery.messages.at(-1)!.verificationUrl).searchParams.get("token"));
   assert.deepEqual(await service.getConfirmation(String(result.receiptToken)), { customerId: result.customerId });
@@ -304,7 +304,12 @@ test("test adapter is unavailable outside test mode and email failure does not c
   assert.equal(new TestEmailDelivery().isConfigured(), false);
   if (originalMode === undefined) delete process.env.NODE_ENV;
   else process.env.NODE_ENV = originalMode;
-  const failingDelivery: EmailVerificationDelivery = { isConfigured: () => true, sendVerificationEmail: async () => { throw new Error("provider outage"); } };
+  const failingDelivery: EmailVerificationDelivery = {
+    isConfigured: () => true,
+    sendVerificationEmail: async () => { throw new Error("provider outage"); },
+    sendPasswordResetEmail: async () => { throw new Error("provider outage"); },
+    sendPasswordChangedEmail: async () => { throw new Error("provider outage"); },
+  };
   const failingService = new CustomerRegistrationService({ db, limiter, emailDelivery: failingDelivery, appUrl: "https://test.example.invalid", logSink: (entry) => logs.push(entry) });
   const input = fixture("delivery-failure"); track(input);
   attemptedIdentities.push({ email: String(input.email), ip: `${testIp}-delivery-failure`, scope: "registration" });
@@ -414,10 +419,10 @@ test("registration and verification pages render responsively and reject missing
   assert.match(html, /viewport/);
   assert.match(html, /aria-label="Show password"/);
   assert.match(html, /Chat with User Store on WhatsApp/);
-  assert.match(html, /href="\/static\/core\/css\/site\.css\?v=13"/);
+  assert.match(html, /href="\/static\/core\/css\/site\.css\?v=14"/);
   assert.match(html, /src="\/static\/core\/js\/registration\.js"/);
   assert.doesNotMatch(html, /<form[^>]*novalidate/);
-  const cssResponse = await fetch(new URL("/static/core/css/site.css?v=13", base));
+  const cssResponse = await fetch(new URL("/static/core/css/site.css?v=14", base));
   const css = await cssResponse.text();
   assert.equal(cssResponse.status, 200);
   assert.match(cssResponse.headers.get("content-type") ?? "", /text\/css/);

@@ -62,7 +62,11 @@ export class LoginRateLimiter {
       for (const keyHash of keys) {
         const rows = await tx.$queryRaw<Array<{ blocked_until: Date | null }>>(Prisma.sql`
           INSERT INTO "login_attempt_buckets" ("key_hash", "failures", "window_started_at", "blocked_until", "updated_at")
-          VALUES (${keyHash}, 1, ${nowUtc}::timestamp(3), NULL::timestamp(3), ${nowUtc}::timestamp(3))
+          VALUES (
+            ${keyHash}, 1, ${nowUtc}::timestamp(3),
+            CASE WHEN ${this.maxFailures} <= 1 THEN ${blockedUntilUtc}::timestamp(3) ELSE NULL::timestamp(3) END,
+            ${nowUtc}::timestamp(3)
+          )
           ON CONFLICT ("key_hash") DO UPDATE SET
             "failures" = CASE WHEN ${resetBucket}
               THEN 1 ELSE "login_attempt_buckets"."failures" + 1 END,

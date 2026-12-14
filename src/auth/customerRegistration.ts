@@ -6,16 +6,13 @@ import { hashPassword } from "./passwordService.js";
 import { createOpaqueToken, hashOpaqueToken } from "./tokens.js";
 import { EmailVerificationDelivery } from "./emailDelivery.js";
 import { SecurityLogEntry } from "./securityLogger.js";
+import { passwordPolicyError } from "./passwordPolicy.js";
 
 export const REGISTRATION_CONFIRMATION_COOKIE = "UserStoreRegistrationReceipt";
 export const REGISTRATION_CONFIRMATION_TTL_MS = 10 * 60 * 1000;
 export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 export const EMAIL_VERIFICATION_COOKIE = "UserStoreEmailVerification";
 
-const COMPROMISED_PASSWORDS = new Set([
-  "123456789012345", "password1234567", "password12345678", "qwerty123456789",
-  "letmein1234567", "welcome1234567", "iloveyou123456", "admin123456789",
-]);
 const BASE32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 export interface RegistrationInput {
@@ -78,9 +75,8 @@ export function validateRegistrationInput(raw: Record<string, unknown>): Normali
   if (!state) errors.state = "Enter your state.";
   if (!/^\d{6}$/.test(pinCode)) errors.pinCode = "Enter a valid 6-digit PIN code.";
   if (address.length > 300) errors.address = "Address must be 300 characters or fewer.";
-  if (Array.from(password).length < 15) errors.password = "Use at least 15 characters.";
-  if (Buffer.byteLength(password, "utf8") > 1024) errors.password = "Password is too long.";
-  if (COMPROMISED_PASSWORDS.has(password.normalize("NFKC").toLowerCase())) errors.password = "Choose a password that is not commonly compromised.";
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) errors.password = passwordError;
   if (password !== confirmPassword) errors.confirmPassword = "Passwords do not match.";
   if (!acceptTerms) errors.acceptTerms = "Accept the terms and privacy notice to continue.";
   if (Object.keys(errors).length) throw new RegistrationValidationError(errors);

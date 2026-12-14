@@ -1,0 +1,19 @@
+<%- include('../partials/header', { title: 'Customer sign in | User Store', currentPath: '/login/', metaDescription }) %>
+<section class="us-register-page"><div class="us-container us-register-container">
+  <div class="us-register-intro"><span class="us-register-eyebrow">CUSTOMER ACCOUNT</span><h1>Sign in</h1><p>Use your customer ID or registered mobile number.</p></div>
+  <div class="us-register-card us-auth-card">
+    <% if (error) { %><p class="us-register-errors" role="alert"><%= error %></p><% } %>
+    <% if (unavailable) { %><p class="us-register-unavailable" role="status">Sign-in is temporarily unavailable. Please try again later.</p><% } %>
+    <form method="post" action="/login/" autocomplete="on">
+      <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+      <div class="us-field"><label for="identifier">Customer ID or mobile number</label><input id="identifier" name="identifier" required maxlength="254" autocomplete="username" inputmode="text"></div>
+      <div class="us-field"><label for="password">Password</label><div class="us-password-control"><input id="password" name="password" type="password" required maxlength="1024" autocomplete="current-password"><button class="us-password-toggle" type="button" data-password-toggle="password" aria-pressed="false">Show</button></div></div>
+      <button class="us-btn us-btn-primary us-register-submit" type="submit" <%= unavailable ? 'disabled' : '' %>><span data-submit-label>Sign in</span></button>
+    </form>
+    <% if (googleAuthEnabled) { %><div class="us-auth-divider" role="separator"><span>or</span></div><%- include('../partials/google_button') %><% } %>
+    <p><a href="/forgot-password/">Forgot your password?</a> · <a href="/register/">Create an account</a></p>
+    <p><a href="/register/verify/resend/">Resend email verification instructions</a></p>
+  </div>
+</div></section>
+<script src="/static/core/js/auth-forms.js" defer></script>
+<%- include('../partials/footer') %>

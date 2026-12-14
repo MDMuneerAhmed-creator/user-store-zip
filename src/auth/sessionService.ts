@@ -43,7 +43,7 @@ export class SessionService {
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     const session = await this.db.$transaction(async (tx) => {
       if (previousToken) {
-        await tx.session.deleteMany({ where: { tokenHash: hashOpaqueToken(previousToken) } });
+        await tx.session.deleteMany({ where: { userId, tokenHash: hashOpaqueToken(previousToken) } });
       }
       return tx.session.create({
         data: {
@@ -74,13 +74,14 @@ export class SessionService {
             id: true,
             fullName: true,
             isActive: true,
+            isEmailVerified: true,
             roles: { select: { role: { select: { name: true } } } },
           },
         },
       },
     });
     if (!session) return undefined;
-    if (session.expiresAt <= now || !session.user.isActive) {
+    if (session.expiresAt <= now || !session.user.isActive || !session.user.isEmailVerified) {
       await this.db.session.deleteMany({ where: { id: session.id } });
       return undefined;
     }

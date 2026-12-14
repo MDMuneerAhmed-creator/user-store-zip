@@ -1,0 +1,15 @@
+<%- include('../partials/header', { title: 'My account | User Store', currentPath: '/account/' }) %>
+<section class="us-register-page"><div class="us-container us-register-container">
+  <div class="us-register-intro"><span class="us-register-eyebrow">CUSTOMER ACCOUNT</span><h1>My account</h1><p>Welcome, <%= customer.fullName %>.</p></div>
+  <div class="us-register-card us-auth-card">
+    <% if (googleNotice) { %><p class="us-register-notice" role="status"><%= googleNotice %></p><% } %>
+    <dl class="us-account-details"><div><dt>Customer ID</dt><dd><%= customer.customerId %></dd></div><div><dt>Email status</dt><dd><%= customer.isEmailVerified ? 'Verified' : 'Not verified' %></dd></div><div><dt>Account status</dt><dd><%= customer.isActive ? 'Active' : 'Suspended' %></dd></div></dl>
+    <div class="us-account-actions"><a class="us-btn us-btn-primary" href="/services/">Browse Services</a><a class="us-btn us-btn-secondary" href="/shop/">Browse Store</a></div>
+    <form method="post" action="/logout/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="us-btn us-btn-secondary" type="submit">Sign out</button></form>
+    <section class="us-account-identities" aria-labelledby="identity-heading"><h2 id="identity-heading">Sign-in methods</h2>
+      <% if (googleLinked) { %><p>Google account connected.</p><% if (canUnlinkGoogle) { %><form method="post" action="/auth/google/unlink"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="us-btn us-btn-secondary" type="submit">Disconnect Google</button></form><% } else { %><p>Add a password or another sign-in method before disconnecting Google.</p><% } %>
+      <% } else if (googleAuthEnabled) { %><p>Connect Google as an additional sign-in method.</p><form method="post" action="/auth/google/link"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="us-btn us-btn-secondary" type="submit">Connect Google</button></form><% } %>
+    </section>
+  </div>
+</div></section>
+<%- include('../partials/footer') %>

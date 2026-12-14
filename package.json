@@ -20,6 +20,8 @@
     "db:validate": "DATABASE_URL=\"${DATABASE_URL:-postgresql://user_store_user:user_store_password@127.0.0.1:5432/user_store_db?schema=public}\" prisma validate",
     "test:auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/auth_foundations.ts",
     "test:registration:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_REGISTRATION_TEST_EMAIL=1 USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/customer_registration.ts",
+    "test:customer-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_REGISTRATION_TEST_EMAIL=1 USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/customer_authentication.ts",
+    "test:google-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/google_authentication.ts",
     "db:seed": "USER_STORE_RUN_SEED=1 DATA_SOURCE=postgres node --env-file=.env --import tsx prisma/seed.ts",
     "test": "npm run test:static",
     "pretest:static": "npm run db:generate",
@@ -37,6 +39,7 @@
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
+    "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

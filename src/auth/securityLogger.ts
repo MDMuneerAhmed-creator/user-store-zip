@@ -9,7 +9,23 @@ export type SecurityEvent =
   | "registration.duplicate_suppressed"
   | "registration.email_delivery_failed"
   | "registration.rate_limited"
-  | "registration.database_unavailable";
+  | "registration.database_unavailable"
+  | "authentication.logged_out"
+  | "authentication.infrastructure_failure"
+  | "password_reset.requested"
+  | "password_reset.delivery_failed"
+  | "password_reset.succeeded"
+  | "password_reset.notification_failed"
+  | "password_reset.infrastructure_failure"
+  | "google_identity.linked"
+  | "google_identity.unlinked"
+  | "google_identity.customer_created"
+  | "google_profile.completed"
+  | "google_oauth.succeeded"
+  | "google_oauth.failed"
+  | "google_oauth.start_failed"
+  | "google_oauth.link_start_failed"
+  | "google_oauth.unlinked";
 
 export interface SecurityLogEntry {
   event: SecurityEvent;

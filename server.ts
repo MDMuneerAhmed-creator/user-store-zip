@@ -109,6 +109,14 @@ import { createPreAuthCsrfToken, readCookie, verifyPreAuthCsrf } from "./src/aut
 import { EmailVerificationDelivery, TestEmailDelivery, UnconfiguredEmailDelivery } from "./src/auth/emailDelivery.js";
 import { SecurityLogEntry } from "./src/auth/securityLogger.js";
 import { createOpaqueToken } from "./src/auth/tokens.js";
+import { AuthenticationService } from "./src/auth/authenticationService.js";
+import { PasswordResetService } from "./src/auth/passwordResetService.js";
+import { SessionService } from "./src/auth/sessionService.js";
+import { loadSession } from "./src/auth/sessionMiddleware.js";
+import { createCustomerAuthenticationRouter } from "./src/auth/customerAuthenticationRoutes.js";
+import { createGoogleAuthenticationRouter } from "./src/auth/googleAuthenticationRoutes.js";
+import { GoogleAuthenticationService } from "./src/auth/googleAuthenticationService.js";
+import { createGoogleOidcAdapter, isGoogleOAuthConfigured } from "./src/auth/googleOidc.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,6 +124,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
+const authenticationSessions = new SessionService(prisma as never);
 
 const viewsDir = path.join(
   __dirname.endsWith(`${path.sep}dist`) ? path.dirname(__dirname) : __dirname,
@@ -201,6 +210,34 @@ app.use(
     lastModified: true,
   }),
 );
+
+if (getDataSourceMode() === "postgres") {
+  app.use(loadSession(authenticationSessions), (req: Request, res: Response, next: NextFunction) => {
+    res.locals.authUser = req.auth;
+    res.locals.authRoutesAvailable = true;
+    if (req.auth) res.setHeader("Cache-Control", "no-store, private");
+    const sessionCsrfName = process.env.NODE_ENV === "production" || req.secure ? "__Host-UserStoreSessionCsrf" : "UserStoreSessionCsrf";
+    res.locals.sessionCsrfToken = req.auth ? readCookie(req.get("cookie"), sessionCsrfName) ?? "" : "";
+    next();
+  });
+  app.use(createCustomerAuthenticationRouter({
+    sessionService: authenticationSessions,
+    getAuthenticationService,
+    getPasswordResetService,
+    getRegistrationService: () => {
+      try { return getRegistrationService(); } catch { return undefined; }
+    },
+  }));
+  app.use(createGoogleAuthenticationRouter({
+    sessionService: authenticationSessions,
+    getGoogleAuthenticationService: () => {
+      const oidc = createGoogleOidcAdapter();
+      return oidc && isGoogleOAuthConfigured()
+        ? new GoogleAuthenticationService({ db: prisma as never, oidc, sessions: authenticationSessions })
+        : undefined;
+    },
+  }));
+}
 
 app.locals.site = siteConfig;
 app.locals.contact = VERIFIED_CONTACT_INFO;
@@ -1274,6 +1311,30 @@ const PREAUTH_COOKIE_TTL_MS = 30 * 60 * 1000;
 let registrationLimiter: LoginRateLimiter | undefined;
 let registrationDelivery: EmailVerificationDelivery | undefined;
 
+function getAuthenticationLimiter(): LoginRateLimiter | undefined {
+  const hmacKey = process.env.AUTH_RATE_LIMIT_HMAC_KEY || "";
+  if (getDataSourceMode() !== "postgres" || Buffer.byteLength(hmacKey, "utf8") < 32) return undefined;
+  if (!registrationLimiter) registrationLimiter = new LoginRateLimiter(prisma as never, { hmacKey, maxFailures: 8, windowMs: 15 * 60_000, blockMs: 15 * 60_000 });
+  return registrationLimiter;
+}
+
+function getAuthenticationService(): AuthenticationService | undefined {
+  const limiter = getAuthenticationLimiter();
+  return limiter ? new AuthenticationService(prisma as never, { rateLimiter: limiter, sessionService: authenticationSessions }) : undefined;
+}
+
+function getPasswordResetService(): PasswordResetService | undefined {
+  const limiter = getAuthenticationLimiter();
+  const appUrl = (process.env.APP_URL || "").trim();
+  if (!limiter || !getRegistrationDelivery().isConfigured()) return undefined;
+  try {
+    const parsed = new URL(appUrl);
+    if (!['http:', 'https:'].includes(parsed.protocol) || (process.env.NODE_ENV === "production" && parsed.protocol !== "https:")) return undefined;
+  } catch { return undefined; }
+  return new PasswordResetService({ db: prisma as never, limiter, emailDelivery: getRegistrationDelivery(), appUrl });
+}
+
+
 function isSecureRequest(req: Request): boolean {
   return process.env.NODE_ENV === "production" || req.secure;
 }
@@ -1338,6 +1399,7 @@ function makeRegistrationPage(req: Request, res: Response, options: { notice?: s
   res.status(options.errors ? 400 : 200).render("core/register", {
     currentPath: "/register/", csrfToken, errors: options.errors ?? {}, values: options.values ?? {},
     notice: options.notice ?? "", unavailable, customerId: options.customerId ?? "",
+    googleAuthEnabled: getDataSourceMode() === "postgres" && isGoogleOAuthConfigured(),
     legalDocumentsApproved: process.env.NODE_ENV === "production" && process.env.REGISTRATION_LEGAL_DOCUMENTS_APPROVED === "true",
   });
 }

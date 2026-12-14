@@ -1,0 +1,23 @@
+<%- include('../partials/header', { title: 'Complete your profile | User Store', currentPath: '/profile/complete/', metaDescription: 'Complete your User Store customer profile.' }) %>
+<section class="us-register-page"><div class="us-container us-register-container">
+  <div class="us-register-intro"><span class="us-register-eyebrow">GOOGLE ACCOUNT</span><h1>Complete your profile</h1><p>Add the details needed for your customer account. Your mobile number is not verified by Google sign-in.</p></div>
+  <% if (unavailable) { %><div class="us-register-unavailable" role="alert">Profile completion is unavailable until approved terms and privacy policy versions are configured.</div><% } %>
+  <% if (Object.keys(errors).length) { %><div class="us-register-errors" role="alert"><strong>Please review your details.</strong><ul><% Object.values(errors).forEach((message) => { %><li><%= message %></li><% }); %></ul></div><% } %>
+  <form class="us-register-card us-register-form" method="post" action="/profile/complete/" autocomplete="on">
+    <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+    <div class="us-register-grid">
+      <div class="us-field"><label for="fullName">Full name</label><input id="fullName" name="fullName" required maxlength="120" autocomplete="name" value="<%= values.fullName || '' %>" aria-invalid="<%= Boolean(errors.fullName) %>"><% if(errors.fullName){ %><small><%= errors.fullName %></small><% } %></div>
+      <div class="us-field"><label for="mobileNumber">Mobile number</label><input id="mobileNumber" name="mobileNumber" type="tel" inputmode="tel" required maxlength="18" autocomplete="tel-national" placeholder="10-digit Indian mobile number" value="<%= values.mobileNumber || '' %>" aria-invalid="<%= Boolean(errors.mobileNumber) %>"><small>Mobile verification is not provided by Google sign-in.</small><% if(errors.mobileNumber){ %><small class="us-field-error"><%= errors.mobileNumber %></small><% } %></div>
+      <div class="us-field"><label for="villageOrTown">Village or town</label><input id="villageOrTown" name="villageOrTown" required maxlength="100" autocomplete="address-level3" value="<%= values.villageOrTown || '' %>"></div>
+      <div class="us-field"><label for="district">District</label><input id="district" name="district" required maxlength="100" autocomplete="address-level2" value="<%= values.district || '' %>"></div>
+      <div class="us-field"><label for="state">State</label><input id="state" name="state" required maxlength="100" autocomplete="address-level1" value="<%= values.state || 'Assam' %>"></div>
+      <div class="us-field"><label for="postalCode">PIN code</label><input id="postalCode" name="postalCode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" required maxlength="6" value="<%= values.postalCode || '' %>"><% if(errors.postalCode){ %><small class="us-field-error"><%= errors.postalCode %></small><% } %></div>
+      <div class="us-field us-field-wide"><label for="address">Address</label><textarea id="address" name="address" maxlength="300" autocomplete="street-address" rows="3"><%= values.address || '' %></textarea></div>
+    </div>
+    <div class="us-register-consent"><input id="acceptTerms" type="checkbox" name="acceptTerms" required <%= values.acceptTerms ? 'checked' : '' %>><label for="acceptTerms">I accept the approved User Store terms (<%= termsVersion %>) and privacy policy (<%= privacyVersion %>).</label></div>
+    <% if(errors.acceptTerms){ %><small class="us-field-error"><%= errors.acceptTerms %></small><% } %>
+    <p class="us-register-privacy">Google verified the email address only. User Store has not verified ownership of the mobile number.</p>
+    <button class="us-btn us-btn-primary us-register-submit" type="submit" <%= unavailable ? 'disabled' : '' %>>Save profile</button>
+  </form>
+</div></section>
+<%- include('../partials/footer') %>

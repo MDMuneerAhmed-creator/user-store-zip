@@ -25,7 +25,7 @@
     <meta name="twitter:description" content="<%= pageDesc %>">
     <meta name="twitter:image" content="<%= resolvedOgImage %>">
     <title><%= pageTitle %></title>
-    <link rel="stylesheet" href="/static/core/css/site.css?v=13">
+    <link rel="stylesheet" href="/static/core/css/site.css?v=14">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@500;600;700&family=Noto+Sans+Bengali:wght@500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
@@ -39,6 +39,7 @@
   const activePath = typeof currentPath !== 'undefined' ? currentPath : '/';
   const isCardPdfNav = activePath.startsWith('/services/card-pdf') || activePath.startsWith('/cards-pdf');
   const isServicesNav = activePath.startsWith('/services') && !isCardPdfNav;
+  const customerAuthenticated = typeof authUser !== 'undefined' && authUser && authUser.roles.length === 1 && authUser.roles[0] === 'CUSTOMER';
 %>
 
 <header class="us-header">
@@ -120,8 +121,14 @@
                     <a href="/contact/" data-nav-match="contact" class="us-nav-link <%= activePath.startsWith('/contact') ? 'is-active' : '' %>" <%= activePath.startsWith('/contact') ? 'aria-current="page"' : '' %>>Contact</a>
                 </li>
                 <li class="us-nav-item">
-                    <a href="/register/" data-nav-match="register" class="us-nav-link <%= activePath.startsWith('/register') ? 'is-active' : '' %>" <%= activePath.startsWith('/register') ? 'aria-current="page"' : '' %>>Register</a>
+                    <% if (!customerAuthenticated) { %><a href="/register/" data-nav-match="register" class="us-nav-link <%= activePath.startsWith('/register') ? 'is-active' : '' %>" <%= activePath.startsWith('/register') ? 'aria-current="page"' : '' %>>Register</a><% } %>
                 </li>
+                <% if (typeof authRoutesAvailable !== 'undefined' && authRoutesAvailable) { %>
+                <% if (customerAuthenticated) { %>
+                <li class="us-nav-item"><a href="/account/" class="us-nav-link">My Account</a></li>
+                <li class="us-nav-item"><form method="post" action="/logout/" class="us-nav-logout"><input type="hidden" name="csrfToken" value="<%= typeof sessionCsrfToken !== 'undefined' ? sessionCsrfToken : '' %>"><button class="us-nav-link" type="submit">Logout</button></form></li>
+                <% } else { %><li class="us-nav-item"><a href="/login/" class="us-nav-link">Login</a></li><% } %>
+                <% } %>
             </ul>
         </nav>
 
@@ -221,7 +228,8 @@
                     <li><a class="us-mobile-nav-link <%= isCardPdfNav ? 'is-active' : '' %>" href="/services/card-pdf/">Card &amp; PDF Centre</a></li>
                     <li><a class="us-mobile-nav-link <%= activePath.startsWith('/track') ? 'is-active' : '' %>" href="/track/">Track Application</a></li>
                     <li><a class="us-mobile-nav-link <%= activePath.startsWith('/contact') ? 'is-active' : '' %>" href="/contact/">Contact</a></li>
-                    <li><a class="us-mobile-nav-link <%= activePath.startsWith('/register') ? 'is-active' : '' %>" href="/register/">Register</a></li>
+                    <% if (!customerAuthenticated) { %><li><a class="us-mobile-nav-link <%= activePath.startsWith('/register') ? 'is-active' : '' %>" href="/register/">Register</a></li><% } %>
+                    <% if (typeof authRoutesAvailable !== 'undefined' && authRoutesAvailable) { %><% if (customerAuthenticated) { %><li><a class="us-mobile-nav-link" href="/account/">My Account</a></li><li><form method="post" action="/logout/" class="us-mobile-logout"><input type="hidden" name="csrfToken" value="<%= typeof sessionCsrfToken !== 'undefined' ? sessionCsrfToken : '' %>"><button class="us-mobile-nav-link" type="submit">Logout</button></form></li><% } else { %><li><a class="us-mobile-nav-link" href="/login/">Login</a></li><% } %><% } %>
                 </ul>
             </nav>
             <div class="us-mobile-drawer-cta">

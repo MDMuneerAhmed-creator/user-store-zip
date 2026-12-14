@@ -57,6 +57,7 @@
         <p class="us-register-privacy">We only ask for account and contact details needed to create your customer account. Do not submit Aadhaar, PAN, bank details, government documents or biometric information here. <% if (legalDocumentsApproved) { %>The approved terms and privacy notice apply to this registration.<% } else { %>Formal terms and privacy documents are pending approval; production registration remains unavailable until they are approved and email delivery is configured.<% } %></p>
         <button class="us-btn us-btn-primary us-register-submit" type="submit" <%= unavailable ? 'disabled' : '' %>>Create customer account</button>
       </form>
+      <% if (googleAuthEnabled) { %><div class="us-auth-divider" role="separator"><span>or create an account with</span></div><%- include('../partials/google_button') %><% } %>
     <% } %>
   </div>
 </section>

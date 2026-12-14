@@ -13,7 +13,7 @@ generator client {
 model User {
   id                 Int                  @id @default(autoincrement())
   email              String               @unique
-  passwordHash       String               @map("password_hash")
+  passwordHash       String?              @map("password_hash")
   fullName           String               @map("full_name")
   phoneNumber        String?              @map("phone_number")
   customerId         String?              @unique @map("customer_id")
@@ -23,6 +23,9 @@ model User {
   state              String?
   postalCode         String?              @map("postal_code")
   address            String?
+  termsAcceptedAt    DateTime?             @map("terms_accepted_at")
+  termsVersion       String?               @map("terms_version")
+  privacyVersion     String?               @map("privacy_version")
   isActive           Boolean              @default(true) @map("is_active")
   isEmailVerified    Boolean              @default(false) @map("is_email_verified")
   isPhoneVerified    Boolean              @default(false) @map("is_phone_verified")
@@ -37,8 +40,42 @@ model User {
   priceChanges       ServicePriceHistory[]
   emailVerificationTokens EmailVerificationToken[]
   registrationConfirmations RegistrationConfirmation[]
+  externalIdentities  ExternalIdentity[]
+  oauthTransactions   OAuthAuthorizationTransaction[]
 
   @@map("users")
+}
+
+model ExternalIdentity {
+  id                Int      @id @default(autoincrement())
+  userId            Int      @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String   @db.VarChar(32)
+  subject           String   @db.VarChar(255)
+  profileCompleted  Boolean  @default(true) @map("profile_completed")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("external_identities")
+}
+
+model OAuthAuthorizationTransaction {
+  id            Int       @id @default(autoincrement())
+  provider      String    @db.VarChar(32)
+  stateHash     String    @unique @map("state_hash") @db.Char(64)
+  nonce         String    @db.VarChar(128)
+  codeVerifier  String    @map("code_verifier") @db.VarChar(128)
+  purpose       String    @db.VarChar(16)
+  linkUserId    Int?      @map("link_user_id")
+  linkUser      User?     @relation(fields: [linkUserId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime  @map("expires_at")
+  usedAt        DateTime? @map("used_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("oauth_authorization_transactions")
 }
 
 model EmailVerificationToken {
