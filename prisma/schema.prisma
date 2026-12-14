@@ -42,6 +42,9 @@ model User {
   registrationConfirmations RegistrationConfirmation[]
   externalIdentities  ExternalIdentity[]
   oauthTransactions   OAuthAuthorizationTransaction[]
+  adminMfa           AdminMfa?
+  adminAuthChallenges AdminAuthChallenge[]
+  adminRecoveryCodes AdminMfaRecoveryCode[]
 
   @@map("users")
 }
@@ -133,9 +136,55 @@ model Session {
   ipAddress    String?  @map("ip_address")
   userAgent    String?  @map("user_agent")
   expiresAt    DateTime @map("expires_at")
+  authContext  String   @default("CUSTOMER") @map("auth_context") @db.VarChar(16)
+  assuranceLevel Int    @default(1) @map("assurance_level")
+  idleExpiresAt DateTime? @map("idle_expires_at")
+  absoluteExpiresAt DateTime? @map("absolute_expires_at")
+  lastActivityAt DateTime @default(now()) @map("last_activity_at")
+  lastMfaAt    DateTime? @map("last_mfa_at")
   createdAt    DateTime @default(now()) @map("created_at")
 
+  @@index([userId, authContext])
   @@map("sessions")
+}
+
+model AdminMfa {
+  userId                  Int       @id @map("user_id")
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedSecret         String    @map("encrypted_secret")
+  enabledAt               DateTime  @map("enabled_at")
+  lastAcceptedStep        BigInt?   @map("last_accepted_step")
+  pendingEncryptedSecret String?   @map("pending_encrypted_secret")
+  pendingExpiresAt        DateTime? @map("pending_expires_at")
+  pendingStartedAt        DateTime? @map("pending_started_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@map("admin_mfa")
+}
+
+model AdminAuthChallenge {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  expiresAt   DateTime  @map("expires_at")
+  consumedAt  DateTime? @map("consumed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, expiresAt])
+  @@map("admin_auth_challenges")
+}
+
+model AdminMfaRecoveryCode {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique @map("code_hash") @db.Char(64)
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, usedAt])
+  @@map("admin_mfa_recovery_codes")
 }
 
 model PasswordResetToken {

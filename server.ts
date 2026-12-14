@@ -115,6 +115,7 @@ import { SessionService } from "./src/auth/sessionService.js";
 import { loadSession } from "./src/auth/sessionMiddleware.js";
 import { createCustomerAuthenticationRouter } from "./src/auth/customerAuthenticationRoutes.js";
 import { createGoogleAuthenticationRouter } from "./src/auth/googleAuthenticationRoutes.js";
+import { createAdminAuthenticationRouter } from "./src/auth/adminAuthenticationRoutes.js";
 import { GoogleAuthenticationService } from "./src/auth/googleAuthenticationService.js";
 import { createGoogleOidcAdapter, isGoogleOAuthConfigured } from "./src/auth/googleOidc.js";
 
@@ -237,6 +238,7 @@ if (getDataSourceMode() === "postgres") {
         : undefined;
     },
   }));
+  app.use(createAdminAuthenticationRouter({ sessions: authenticationSessions }));
 }
 
 app.locals.site = siteConfig;

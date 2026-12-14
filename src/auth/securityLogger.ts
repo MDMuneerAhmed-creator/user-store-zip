@@ -25,7 +25,21 @@ export type SecurityEvent =
   | "google_oauth.failed"
   | "google_oauth.start_failed"
   | "google_oauth.link_start_failed"
-  | "google_oauth.unlinked";
+  | "google_oauth.unlinked"
+  | "admin_auth.failed"
+  | "admin_auth.rate_limited"
+  | "admin_auth.challenge_created"
+  | "admin_auth.mfa_failed"
+  | "admin_auth.mfa_rate_limited"
+  | "admin_auth.succeeded"
+  | "admin_auth.provisioned"
+  | "admin_auth.logged_out"
+  | "admin_auth.infrastructure_failure"
+  | "admin_auth.recovered"
+  | "admin_mfa.enrollment_started"
+  | "admin_mfa.enabled"
+  | "admin_mfa.recovery_codes_regenerated"
+  | "admin.security_change";
 
 export interface SecurityLogEntry {
   event: SecurityEvent;

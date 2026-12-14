@@ -19,6 +19,8 @@ function isAuthRole(role: string): role is AuthRole {
 }
 
 export function hasRole(principal: AuthPrincipal, required: AuthRole): boolean {
+  if (principal.authContext === "CUSTOMER" && required !== "CUSTOMER") return false;
+  if (principal.authContext === "ADMIN" && required === "CUSTOMER") return false;
   const requiredLevel = ROLE_LEVEL[required];
   return principal.roles.some((role) => isAuthRole(role) && ROLE_LEVEL[role] >= requiredLevel);
 }

@@ -22,7 +22,10 @@
     "test:registration:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_REGISTRATION_TEST_EMAIL=1 USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/customer_registration.ts",
     "test:customer-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_REGISTRATION_TEST_EMAIL=1 USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/customer_authentication.ts",
     "test:google-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/google_authentication.ts",
+    "test:admin-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/admin_authentication.ts",
     "db:seed": "USER_STORE_RUN_SEED=1 DATA_SOURCE=postgres node --env-file=.env --import tsx prisma/seed.ts",
+    "admin:provision": "node --import tsx scripts/provision-admin.ts",
+    "admin:recover": "node --import tsx scripts/recover-admin.ts",
     "test": "npm run test:static",
     "pretest:static": "npm run db:generate",
     "test:static": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=static NODE_ENV=test tsx --test tests/*.test.ts",
@@ -40,11 +43,14 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "openid-client": "^6.9.1",
+    "otpauth": "^9.6.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "prisma": "^7.10.1"
   },
   "overrides": {
