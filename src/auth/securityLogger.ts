@@ -4,7 +4,12 @@ export type SecurityEvent =
   | "authentication.rate_limited"
   | "session.created"
   | "session.revoked"
-  | "authorization.denied";
+  | "authorization.denied"
+  | "registration.succeeded"
+  | "registration.duplicate_suppressed"
+  | "registration.email_delivery_failed"
+  | "registration.rate_limited"
+  | "registration.database_unavailable";
 
 export interface SecurityLogEntry {
   event: SecurityEvent;

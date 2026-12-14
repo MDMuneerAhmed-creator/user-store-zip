@@ -103,6 +103,12 @@ import {
   buildContactEnquiryCatalog,
   validateAndBuildContactWhatsapp,
 } from "./src/data/contact.js";
+import { CustomerRegistrationService, RegistrationValidationError, RegistrationUnavailableError, RegistrationRateLimitedError, REGISTRATION_CONFIRMATION_COOKIE, REGISTRATION_CONFIRMATION_TTL_MS, validateRegistrationInput } from "./src/auth/customerRegistration.js";
+import { LoginRateLimiter } from "./src/auth/loginRateLimiter.js";
+import { createPreAuthCsrfToken, readCookie, verifyPreAuthCsrf } from "./src/auth/preAuthCsrf.js";
+import { EmailVerificationDelivery, TestEmailDelivery, UnconfiguredEmailDelivery } from "./src/auth/emailDelivery.js";
+import { SecurityLogEntry } from "./src/auth/securityLogger.js";
+import { createOpaqueToken } from "./src/auth/tokens.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -121,7 +127,8 @@ const publicDir = path.join(
 );
 
 app.disable("x-powered-by");
-app.set("trust proxy", 1);
+const trustedProxyCidrs = (process.env.TRUSTED_PROXY_CIDRS || "").split(",").map((entry) => entry.trim()).filter(Boolean);
+app.set("trust proxy", trustedProxyCidrs.length ? trustedProxyCidrs : false);
 app.set("view engine", "ejs");
 app.set("views", viewsDir);
 
@@ -1258,6 +1265,166 @@ app.get("/contact/", async (req: Request, res: Response) => {
     initialWhatsappPreview: initialBuild.messageText || "",
     initialWhatsappUrl: initialBuild.whatsappUrl || VERIFIED_CONTACT_INFO.whatsappUrl,
   });
+});
+
+const PREAUTH_COOKIE_DEV = "UserStorePreAuth";
+const PREAUTH_COOKIE_PROD = "__Host-UserStorePreAuth";
+const REGISTRATION_RECEIPT_COOKIE_PROD = "__Host-UserStoreRegistrationReceipt";
+const PREAUTH_COOKIE_TTL_MS = 30 * 60 * 1000;
+let registrationLimiter: LoginRateLimiter | undefined;
+let registrationDelivery: EmailVerificationDelivery | undefined;
+
+function isSecureRequest(req: Request): boolean {
+  return process.env.NODE_ENV === "production" || req.secure;
+}
+
+function csrfCookieName(req: Request): string {
+  return isSecureRequest(req) ? PREAUTH_COOKIE_PROD : PREAUTH_COOKIE_DEV;
+}
+
+function receiptCookieName(req: Request): string {
+  return isSecureRequest(req) ? REGISTRATION_RECEIPT_COOKIE_PROD : REGISTRATION_CONFIRMATION_COOKIE;
+}
+
+function getRegistrationDelivery(): EmailVerificationDelivery {
+  if (!registrationDelivery) {
+    registrationDelivery = process.env.NODE_ENV === "test" && process.env.USER_STORE_REGISTRATION_TEST_EMAIL === "1"
+      ? new TestEmailDelivery()
+      : new UnconfiguredEmailDelivery();
+  }
+  return registrationDelivery;
+}
+
+function getRegistrationService(): CustomerRegistrationService {
+  const hmacKey = process.env.AUTH_RATE_LIMIT_HMAC_KEY || "";
+  if (Buffer.byteLength(hmacKey, "utf8") < 32) throw new RegistrationUnavailableError();
+  if (!registrationLimiter) registrationLimiter = new LoginRateLimiter(prisma as never, { hmacKey, maxFailures: 8, windowMs: 15 * 60_000, blockMs: 15 * 60_000 });
+  const appUrl = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  let parsedAppUrl: URL;
+  try { parsedAppUrl = new URL(appUrl); } catch { throw new RegistrationUnavailableError(); }
+  if (!appUrl || !["http:", "https:"].includes(parsedAppUrl.protocol) ||
+      (process.env.NODE_ENV === "production" && parsedAppUrl.protocol !== "https:") ||
+      process.env.REGISTRATION_LEGAL_DOCUMENTS_APPROVED !== "true") throw new RegistrationUnavailableError();
+  return new CustomerRegistrationService({ db: prisma as never, limiter: registrationLimiter, emailDelivery: getRegistrationDelivery(), appUrl,
+    logSink: (entry) => console.info(JSON.stringify(entry)) });
+}
+
+function registrationOriginAllowed(req: Request): boolean {
+  const configured = (process.env.APP_URL || "").trim();
+  const expectedOrigin = configured ? new URL(configured).origin : `${req.protocol}://${req.get("host") || ""}`;
+  const suppliedOrigin = req.get("origin");
+  let candidate = suppliedOrigin;
+  if (!candidate) {
+    const referer = req.get("referer");
+    if (referer) { try { candidate = new URL(referer).origin; } catch { return false; } }
+  }
+  if (!candidate || candidate === "null") return false;
+  try { return new URL(candidate).origin === expectedOrigin; } catch { return false; }
+}
+
+function setPreAuthCookie(req: Request, res: Response, cookie: string): void {
+  res.cookie(csrfCookieName(req), cookie, { httpOnly: true, secure: isSecureRequest(req), sameSite: "strict", path: "/", maxAge: PREAUTH_COOKIE_TTL_MS });
+}
+
+function makeRegistrationPage(req: Request, res: Response, options: { notice?: string; unavailable?: boolean; errors?: Record<string, string>; values?: Record<string, unknown>; customerId?: string } = {}): void {
+  res.setHeader("Cache-Control", "no-store, private");
+  let csrfToken = "";
+  let unavailable = Boolean(options.unavailable);
+  try {
+    const generated = createPreAuthCsrfToken();
+    csrfToken = generated.formToken;
+    setPreAuthCookie(req, res, generated.cookie);
+  } catch { unavailable = true; }
+  res.status(options.errors ? 400 : 200).render("core/register", {
+    currentPath: "/register/", csrfToken, errors: options.errors ?? {}, values: options.values ?? {},
+    notice: options.notice ?? "", unavailable, customerId: options.customerId ?? "",
+    legalDocumentsApproved: process.env.NODE_ENV === "production" && process.env.REGISTRATION_LEGAL_DOCUMENTS_APPROVED === "true",
+  });
+}
+
+function allowedRegistrationFields(body: unknown): Record<string, unknown> {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return {};
+  const data = body as Record<string, unknown>;
+  // Explicit allow-list: fields such as role, isActive and isEmailVerified are never forwarded.
+  return Object.fromEntries(["fullName", "mobileNumber", "email", "villageOrTown", "district", "state", "pinCode", "address", "password", "confirmPassword", "acceptTerms"].map((key) => [key, data[key]]));
+}
+
+app.get("/register/", (req: Request, res: Response) => {
+  const unavailable = getDataSourceMode() !== "postgres" || !process.env.APP_URL ||
+    Buffer.byteLength(process.env.PREAUTH_CSRF_HMAC_KEY || "", "utf8") < 32 ||
+    Buffer.byteLength(process.env.AUTH_RATE_LIMIT_HMAC_KEY || "", "utf8") < 32 ||
+    !getRegistrationDelivery().isConfigured() || process.env.REGISTRATION_LEGAL_DOCUMENTS_APPROVED !== "true";
+  makeRegistrationPage(req, res, { unavailable });
+});
+
+app.post("/register/", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, private");
+  if (!registrationOriginAllowed(req)) { res.status(403).send("Request could not be verified."); return; }
+  const csrfCookie = readCookie(req.get("cookie"), csrfCookieName(req));
+  const csrfToken = typeof req.body?.csrfToken === "string" ? req.body.csrfToken : undefined;
+  if (!verifyPreAuthCsrf(csrfCookie, csrfToken)) { res.status(403).send("Request could not be verified."); return; }
+  const fields = allowedRegistrationFields(req.body);
+  const safeValues = Object.fromEntries(["fullName", "mobileNumber", "email", "villageOrTown", "district", "state", "pinCode", "address", "acceptTerms"].map((key) => [key, typeof fields[key] === "string" ? fields[key] : ""])) as Record<string, unknown>;
+  try {
+    if (getDataSourceMode() !== "postgres") throw new RegistrationUnavailableError();
+    const service = getRegistrationService();
+    const emailAttempt = typeof fields.email === "string" && fields.email.trim() ? fields.email.trim().normalize("NFC").toLowerCase() : "invalid";
+    await service.consumeRegistrationAttempt(emailAttempt, req.ip || "unknown");
+    const registration = validateRegistrationInput(fields);
+    const result = await service.register(registration, req.ip || "unknown", true);
+    // Issue a same-shaped opaque receipt cookie on duplicate acknowledgements. Only a
+    // hash persisted for a newly created account resolves to a customer ID.
+    const receiptToken = result.receiptToken ?? createOpaqueToken();
+    res.cookie(receiptCookieName(req), receiptToken, { httpOnly: true, secure: isSecureRequest(req), sameSite: "strict", path: "/", maxAge: REGISTRATION_CONFIRMATION_TTL_MS });
+    res.redirect(303, "/register/complete/");
+  } catch (error) {
+    if (error instanceof RegistrationValidationError) { makeRegistrationPage(req, res, { errors: error.fields as Record<string, string>, values: safeValues }); return; }
+    if (error instanceof RegistrationRateLimitedError) { makeRegistrationPage(req, res, { notice: "Your request could not be completed right now. Please try again later.", unavailable: true }); return; }
+    if (error instanceof RegistrationUnavailableError) { makeRegistrationPage(req, res, { notice: "Registration is temporarily unavailable. No account was created and no email was sent.", unavailable: true }); return; }
+    console.info(JSON.stringify({ event: "registration.database_unavailable", occurredAt: new Date().toISOString() }));
+    makeRegistrationPage(req, res, { notice: "We could not complete your request right now. Please try again later.", unavailable: true });
+  }
+});
+
+app.get("/register/complete/", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, private");
+  const receipt = readCookie(req.get("cookie"), receiptCookieName(req));
+  let customerId = "";
+  if (receipt && getDataSourceMode() === "postgres") {
+    try { customerId = (await getRegistrationService().getConfirmation(receipt))?.customerId ?? ""; }
+    catch { /* Generic confirmation remains available during database errors. */ }
+  }
+  makeRegistrationPage(req, res, { notice: "If your request was eligible, email verification instructions will be sent when delivery is available.", customerId });
+});
+
+app.post("/register/resend/", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, private");
+  if (!registrationOriginAllowed(req)) { res.status(403).send("Request could not be verified."); return; }
+  if (!verifyPreAuthCsrf(readCookie(req.get("cookie"), csrfCookieName(req)), typeof req.body?.csrfToken === "string" ? req.body.csrfToken : undefined)) { res.status(403).send("Request could not be verified."); return; }
+  if (getDataSourceMode() === "postgres") {
+    try { await getRegistrationService().requestResend(typeof req.body?.email === "string" ? req.body.email : "", req.ip || "unknown"); } catch { /* Generic response. */ }
+  }
+  makeRegistrationPage(req, res, { notice: "If the account is eligible, verification instructions may be sent. Check your inbox when available." });
+});
+
+app.post("/register/verify/", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, private");
+  if (!registrationOriginAllowed(req)) { res.status(403).send("Request could not be verified."); return; }
+  if (!verifyPreAuthCsrf(readCookie(req.get("cookie"), csrfCookieName(req)), typeof req.body?.csrfToken === "string" ? req.body.csrfToken : undefined)) { res.status(403).send("Request could not be verified."); return; }
+  let verified = false;
+  if (getDataSourceMode() === "postgres") {
+    try { verified = await getRegistrationService().verifyEmail(typeof req.body?.token === "string" ? req.body.token : ""); }
+    catch { /* Keep infrastructure failure separate from invalid/expired token response. */ }
+  }
+  res.status(200).render("core/verify_email", { currentPath: "/register/", verified });
+});
+
+app.get("/register/verify/", (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store, private");
+  const token = typeof req.query.token === "string" && /^[A-Za-z0-9_-]{43}$/.test(req.query.token) ? req.query.token : "";
+  let csrfToken = "";
+  try { const generated = createPreAuthCsrfToken(); csrfToken = generated.formToken; setPreAuthCookie(req, res, generated.cookie); } catch { /* POST fails closed. */ }
+  res.render("core/verify_email", { currentPath: "/register/", verificationForm: Boolean(token), token, csrfToken, verified: false });
 });
 
 // Payment webhook placeholder (matches Django payments/views.py)

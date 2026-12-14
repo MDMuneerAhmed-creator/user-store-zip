@@ -16,8 +16,16 @@ model User {
   passwordHash       String               @map("password_hash")
   fullName           String               @map("full_name")
   phoneNumber        String?              @map("phone_number")
+  customerId         String?              @unique @map("customer_id")
+  normalizedPhoneNumber String?           @unique @map("normalized_phone_number")
+  villageOrTown      String?              @map("village_or_town")
+  district           String?
+  state              String?
+  postalCode         String?              @map("postal_code")
+  address            String?
   isActive           Boolean              @default(true) @map("is_active")
   isEmailVerified    Boolean              @default(false) @map("is_email_verified")
+  isPhoneVerified    Boolean              @default(false) @map("is_phone_verified")
   createdAt          DateTime             @default(now()) @map("created_at")
   updatedAt          DateTime             @updatedAt @map("updated_at")
   roles              UserRole[]
@@ -27,8 +35,36 @@ model User {
   notifications      Notification[]
   auditLogs          AuditLog[]
   priceChanges       ServicePriceHistory[]
+  emailVerificationTokens EmailVerificationToken[]
+  registrationConfirmations RegistrationConfirmation[]
 
   @@map("users")
+}
+
+model EmailVerificationToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model RegistrationConfirmation {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("registration_confirmations")
 }
 
 model Role {

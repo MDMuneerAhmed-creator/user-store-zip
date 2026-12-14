@@ -1,0 +1,19 @@
+<%- include('../partials/header', { title: 'Email verification | User Store', currentPath: '/register/' }) %>
+<section class="us-register-page">
+  <div class="us-container us-register-container">
+    <section class="us-register-card us-register-confirmation" aria-labelledby="verify-title">
+      <% if (verified) { %>
+        <p class="us-register-eyebrow">EMAIL VERIFIED</p><h1 id="verify-title">Your email is verified</h1>
+        <p>Your customer account is active. Keep your customer ID safe. Customer sign-in will be introduced in a later stage.</p>
+      <% } else if (verificationForm) { %>
+        <p class="us-register-eyebrow">EMAIL VERIFICATION</p><h1 id="verify-title">Confirm your email address</h1>
+        <p>Continue to confirm that you control this email address. This step does not expose your account details.</p>
+        <form method="post" action="/register/verify/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="token" value="<%= token %>"><button class="us-btn us-btn-primary us-register-submit" type="submit">Verify email</button></form>
+      <% } else { %>
+        <p class="us-register-eyebrow">EMAIL VERIFICATION</p><h1 id="verify-title">This link is unavailable</h1>
+        <p>The link may be invalid, expired, or already used. Request a new verification email from the registration confirmation page.</p>
+      <% } %>
+    </section>
+  </div>
+</section>
+<%- include('../partials/footer') %>
