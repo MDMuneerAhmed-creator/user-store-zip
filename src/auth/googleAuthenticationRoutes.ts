@@ -14,6 +14,7 @@ const GOOGLE_STATE_COOKIE = "UserStoreGoogleState";
 const GOOGLE_STATE_COOKIE_SECURE = "__Host-UserStoreGoogleState";
 const SESSION_CSRF_COOKIE = "UserStoreSessionCsrf";
 const SESSION_CSRF_COOKIE_SECURE = "__Host-UserStoreSessionCsrf";
+const RECENT_AUTH_MAX_AGE_MS = 5 * 60_000;
 
 export interface GoogleAuthenticationRouteOptions {
   db?: PrismaClient;
@@ -73,6 +74,8 @@ export function createGoogleAuthenticationRouter(options: GoogleAuthenticationRo
     noStore(res);
     const service = options.getGoogleAuthenticationService();
     if (!customerOnly(req.auth) || !checkSessionCsrf(req)) { res.status(403).send("Request could not be verified."); return; }
+    const recentAuth = req.auth!.recentAuthAt?.getTime() ?? 0;
+    if (recentAuth < Date.now() - RECENT_AUTH_MAX_AGE_MS || recentAuth > Date.now() + 30_000) { res.redirect(303, "/account/security/?reauth=required#password"); return; }
     if (!service || !isGoogleOAuthConfigured()) { res.redirect(303, "/account/?google=unavailable"); return; }
     try {
       const started = await service.begin("link", req.auth!.userId);

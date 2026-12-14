@@ -112,7 +112,7 @@ export class SessionService {
         });
       });
     } catch (error) {
-      if (authContext !== "CUSTOMER" || !isAdminSchemaCompatibilityError(error)) throw error;
+      if (process.env.NODE_ENV === "production" || authContext !== "CUSTOMER" || !isAdminSchemaCompatibilityError(error)) throw error;
       // Keep existing customer login working on local databases awaiting the additive migration.
       session = await this.db.$transaction(async (tx) => {
         if (previousToken) await tx.session.deleteMany({ where: { userId, tokenHash: hashOpaqueToken(previousToken) } });
@@ -162,7 +162,7 @@ export class SessionService {
       },
     });
     } catch (error) {
-      if (!isAdminSchemaCompatibilityError(error)) throw error;
+      if (process.env.NODE_ENV === "production" || !isAdminSchemaCompatibilityError(error)) throw error;
       if (expectedContext === "ADMIN") return undefined;
       const legacy = await this.db.session.findUnique({
         where: { tokenHash: hashOpaqueToken(sessionToken) },

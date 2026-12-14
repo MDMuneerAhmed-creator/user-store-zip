@@ -246,6 +246,15 @@ test("MFA failures are rate-limited by IP across distinct challenge tokens", asy
   await assert.rejects(() => limited.completeMfa(next.challengeToken, "000000", { ipAddress: ip }), AdminAuthenticationFailure);
 });
 
+test("invalid recovery-code-shaped MFA input is also rate-limited", async () => {
+  const limited = new LoginRateLimiter(db, { hmacKey, maxFailures: 1, windowMs: 60_000, blockMs: 30_000 });
+  const protectedService = new AdminAuthenticationService(db, { limiter: limited, sessions });
+  const ip = "192.0.2.78"; track(email, ip);
+  const attempt = await protectedService.beginLogin(email, adminPassword, { ipAddress: ip }); trackChallenge(attempt.challengeToken);
+  await assert.rejects(() => protectedService.completeMfa(attempt.challengeToken, randomBytes(10).toString("hex").toUpperCase(), { ipAddress: ip }), AdminAuthenticationFailure);
+  assert.equal(await limited.isBlocked(`admin-mfa:${hashOpaqueToken(attempt.challengeToken)}`, `admin-mfa:${ip}`), true);
+});
+
 test("recovery code is one-use and recovery revokes sessions", async () => {
   const code = randomBytes(20).toString("hex").toUpperCase();
   const storedHash = hashRecoveryCode(code);

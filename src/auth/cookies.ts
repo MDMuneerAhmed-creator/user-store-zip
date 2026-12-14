@@ -24,9 +24,13 @@ export function sessionCookieOptions(production = process.env.NODE_ENV === "prod
   };
 }
 
+export function customerSessionCookieOptions(production = process.env.NODE_ENV === "production"): CookieOptions {
+  return { ...sessionCookieOptions(production), sameSite: "lax" };
+}
+
 export function setSessionCookie(res: Response, sessionToken: string, production?: boolean, maxAgeMs = SESSION_COOKIE_MAX_AGE_MS): void {
   const isProduction = production ?? process.env.NODE_ENV === "production";
-  res.cookie(sessionCookieName(isProduction), sessionToken, { ...sessionCookieOptions(isProduction), maxAge: Math.max(0, maxAgeMs) });
+  res.cookie(sessionCookieName(isProduction), sessionToken, { ...customerSessionCookieOptions(isProduction), maxAge: Math.max(0, maxAgeMs) });
 }
 
 export function setAdminSessionCookie(res: Response, sessionToken: string, maxAge: number, production?: boolean): void {
@@ -36,7 +40,7 @@ export function setAdminSessionCookie(res: Response, sessionToken: string, maxAg
 
 export function clearSessionCookie(res: Response, production?: boolean): void {
   const isProduction = production ?? process.env.NODE_ENV === "production";
-  const options = sessionCookieOptions(isProduction);
+  const options = customerSessionCookieOptions(isProduction);
   delete options.maxAge;
   res.clearCookie(sessionCookieName(isProduction), options);
 }

@@ -18,6 +18,7 @@ export class AdminAuthenticationFailure extends Error {
 }
 
 export class AdminProvisioningError extends Error {}
+class InvalidRecoveryCode extends Error {}
 
 function normalizedEmail(email: string): string { return email.normalize("NFKC").trim().toLowerCase().slice(0, 254); }
 function metadataIp(ip?: string): string { return ip?.slice(0, 64) || "unknown"; }
@@ -87,17 +88,24 @@ export class AdminAuthenticationService {
         logSecurityEvent("admin_auth.mfa_failed", undefined, this.options.logSink);
         throw new AdminAuthenticationFailure();
       }
-      await this.db.$transaction(async (tx) => {
-        const consumed = await tx.adminAuthChallenge.updateMany({ where: { id: challenge.id, consumedAt: null, expiresAt: { gt: now } }, data: { consumedAt: now } });
-        if (!consumed.count) throw new AdminAuthenticationFailure();
-        if (acceptedStep !== null) {
-          const updated = await tx.adminMfa.updateMany({ where: { userId: challenge.userId, lastAcceptedStep: mfa.lastAcceptedStep }, data: { lastAcceptedStep: BigInt(acceptedStep) } });
-          if (!updated.count) throw new AdminAuthenticationFailure();
-        } else {
-          const recovery = await tx.adminMfaRecoveryCode.updateMany({ where: { userId: challenge.userId, codeHash: hashRecoveryCode(code), usedAt: null }, data: { usedAt: now } });
-          if (!recovery.count) throw new AdminAuthenticationFailure();
-        }
-      });
+      try {
+        await this.db.$transaction(async (tx) => {
+          const consumed = await tx.adminAuthChallenge.updateMany({ where: { id: challenge.id, consumedAt: null, expiresAt: { gt: now } }, data: { consumedAt: now } });
+          if (!consumed.count) throw new AdminAuthenticationFailure();
+          if (acceptedStep !== null) {
+            const updated = await tx.adminMfa.updateMany({ where: { userId: challenge.userId, lastAcceptedStep: mfa.lastAcceptedStep }, data: { lastAcceptedStep: BigInt(acceptedStep) } });
+            if (!updated.count) throw new AdminAuthenticationFailure();
+          } else {
+            const recovery = await tx.adminMfaRecoveryCode.updateMany({ where: { userId: challenge.userId, codeHash: hashRecoveryCode(code), usedAt: null }, data: { usedAt: now } });
+            if (!recovery.count) throw new InvalidRecoveryCode();
+          }
+        });
+      } catch (error) {
+        if (!(error instanceof InvalidRecoveryCode)) throw error;
+        await this.limiter.recordFailure(`admin-mfa:${hashOpaqueToken(challengeToken)}`, `admin-mfa:${ip}`, now);
+        logSecurityEvent("admin_auth.mfa_failed", undefined, this.options.logSink);
+        throw new AdminAuthenticationFailure();
+      }
       const role = challenge.user.roles[0]!.role.name as "ADMIN" | "SUPER_ADMIN";
       const session = await this.sessions.rotateForUser(challenge.userId, undefined, metadata, { authContext: "ADMIN", assuranceLevel: 2, idleTtlMs: ADMIN_IDLE_TTL_MS, absoluteTtlMs: ADMIN_ABSOLUTE_TTL_MS, lastMfaAt: now });
       await this.limiter.recordSuccess(`admin-mfa:${hashOpaqueToken(challengeToken)}`);

@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { prisma, disconnectDatabase } from "../src/db/client.js";
 import { AuthenticationFailure, AuthenticationService, GENERIC_AUTHENTICATION_ERROR } from "../src/auth/authenticationService.js";
 import { requireRole, AuthRole } from "../src/auth/authorization.js";
-import { clearSessionCookie, sessionCookieOptions, sessionCookieName } from "../src/auth/cookies.js";
+import { clearSessionCookie, customerSessionCookieOptions, sessionCookieOptions, sessionCookieName } from "../src/auth/cookies.js";
 import { csrfProtection, isValidCsrfToken } from "../src/auth/csrf.js";
 import { LoginRateLimiter } from "../src/auth/loginRateLimiter.js";
 import { ARGON2ID_PARAMETERS, hashPassword, verifyPassword } from "../src/auth/passwordService.js";
@@ -88,7 +88,7 @@ test("Argon2id uses the approved memory-hard profile and verifies without storin
   assert.equal(await verifyPassword("not-an-argon2-hash", plainPasswordFixture), false);
 });
 
-test("cookie policy is HttpOnly, SameSite strict, host-only and Secure in production", () => {
+test("customer and administrator cookie policies are HttpOnly, host-only and Secure in production", () => {
   assert.deepEqual(sessionCookieOptions(false), {
     httpOnly: true,
     secure: false,
@@ -103,6 +103,9 @@ test("cookie policy is HttpOnly, SameSite strict, host-only and Secure in produc
   clearSessionCookie({ clearCookie: (name: string, options: unknown) => { cleared = { name, options }; } } as never, true);
   assert.equal(cleared.name, "__Host-UserStoreSession");
   assert.equal((cleared.options as { secure: boolean; httpOnly: boolean; sameSite: string }).secure, true);
+  assert.equal(customerSessionCookieOptions(false).sameSite, "lax", "top-level OAuth callback navigation must carry the customer session cookie");
+  assert.equal(customerSessionCookieOptions(true).sameSite, "lax");
+  assert.equal(sessionCookieOptions(true).sameSite, "strict", "administrator sessions remain strict");
 });
 
 test("CSRF validation is bound to a random session token and protects unsafe methods", async () => {

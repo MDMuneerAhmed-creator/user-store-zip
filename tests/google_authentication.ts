@@ -264,6 +264,19 @@ test("administrator Google identity cannot establish a customer session", async 
   assert.equal(await db.session.count({ where: { userId: admin.id } }), 0);
 });
 
+test("Google identity linking requires recent authentication", async () => {
+  const target = await createUser(emailFor("stale-link"));
+  const session = await sessions.rotateForUser(target.id);
+  await db.session.update({ where: { id: session.sessionId }, data: { recentAuthAt: new Date(Date.now() - 6 * 60_000) } });
+  const response = await fetch(`${baseUrl}/auth/google/link`, {
+    method: "POST", redirect: "manual", headers: { origin: baseUrl, cookie: sessionCookieString(session.sessionToken, session.csrfToken), "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ csrfToken: session.csrfToken }),
+  });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), "/account/security/?reauth=required#password");
+  assert.equal(await db.oAuthAuthorizationTransaction.count({ where: { linkUserId: target.id } }), 0);
+});
+
 test("authenticated customer can link Google, with provider-subject conflict protection", async () => {
   const target = await createUser(emailFor("link-target"));
   const other = await createUser(emailFor("link-other"));
