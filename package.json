@@ -18,10 +18,19 @@
     "db:migrate:test": "node --import tsx scripts/migrate-test-db.ts",
     "db:studio": "prisma studio",
     "db:validate": "DATABASE_URL=\"${DATABASE_URL:-postgresql://user_store_user:user_store_password@127.0.0.1:5432/user_store_db?schema=public}\" prisma validate",
+    "test:auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/auth_foundations.ts",
+    "test:registration:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_REGISTRATION_TEST_EMAIL=1 USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/customer_registration.ts",
+    "test:customer-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_REGISTRATION_TEST_EMAIL=1 USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/customer_authentication.ts",
+    "test:google-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/google_authentication.ts",
+    "test:admin-auth:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/admin_authentication.ts",
+    "test:session:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 node --import tsx scripts/seed-test-db.ts && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/session_management.ts",
     "db:seed": "USER_STORE_RUN_SEED=1 DATA_SOURCE=postgres node --env-file=.env --import tsx prisma/seed.ts",
+    "admin:provision": "node --import tsx scripts/provision-admin.ts",
+    "admin:recover": "node --import tsx scripts/recover-admin.ts",
+    "auth:maintenance": "node --import tsx scripts/auth-maintenance.ts",
     "test": "npm run test:static",
     "pretest:static": "npm run db:generate",
-    "test:static": "DATA_SOURCE=static NODE_ENV=test tsx --test tests/*.test.ts",
+    "test:static": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=static NODE_ENV=test tsx --test tests/*.test.ts",
     "test:integration": "USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 npm run db:migrate:test && USER_STORE_DISABLE_LISTEN=1 node --import tsx scripts/seed-test-db.ts && USER_STORE_DISABLE_LISTEN=1 DATA_SOURCE=postgres NODE_ENV=test USER_STORE_INTEGRATION_TEST=1 node --env-file=.env --import tsx --import ./scripts/integration-test-bootstrap.ts --test tests/postgres_integration.ts"
   },
   "dependencies": {
@@ -31,14 +40,19 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "argon2": "0.45.3",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
+    "openid-client": "^6.9.1",
+    "otpauth": "^9.6.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "prisma": "^7.10.1"
   },
   "overrides": {

@@ -4257,3 +4257,69 @@ body.us-modal-open {
         animation-duration: 0.01ms !important;
     }
 }
+
+/* Customer registration page: reuses the User Store palette and shared navigation. */
+.us-register-page { background: #F7F4ED; padding: clamp(2.5rem, 6vw, 5rem) 0; min-height: 65vh; }
+.us-register-container { max-width: 900px; }
+.us-register-intro { text-align: center; margin: 0 auto 2rem; max-width: 620px; }
+.us-register-eyebrow { color: #364EEF; font-size: .75rem; font-weight: 700; letter-spacing: .11em; }
+.us-register-intro h1 { margin: .55rem 0; font: 700 clamp(2rem, 5vw, 3rem)/1.1 Outfit, sans-serif; color: #171717; }
+.us-register-intro p { margin: 0; color: #555; }
+.us-register-card { display: block; background: #fff; border: 1px solid #e9e8e3; border-radius: 20px; box-shadow: 0 16px 45px rgb(28 34 58 / 8%); padding: clamp(1.25rem, 4vw, 2.5rem); }
+.us-register-section + .us-register-section { border-top: 1px solid #ececf0; margin-top: 1.7rem; padding-top: 1.5rem; }
+.us-register-section h2, .us-register-confirmation h2 { font: 600 1.35rem Outfit, sans-serif; margin: 0 0 1rem; }
+.us-register-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; }
+.us-field { min-width: 0; display: flex; flex-direction: column; gap: .4rem; }
+.us-field-wide { grid-column: 1 / -1; }
+.us-field label { color: #242424; font-weight: 600; font-size: .92rem; }
+.us-field label span, .us-register-consent label span { color: #62636b; font-weight: 400; font-size: .82rem; }
+.us-field input, .us-field textarea { width: 100%; border: 1px solid #d5d7df; border-radius: 10px; background: #fff; color: #171717; font: 400 1rem 'DM Sans', sans-serif; padding: .78rem .9rem; min-height: 48px; }
+.us-field textarea { resize: vertical; }
+.us-field input:focus, .us-field textarea:focus { outline: 3px solid rgb(54 78 239 / 18%); border-color: #364EEF; }
+.us-field input[aria-invalid="true"] { border-color: #b42318; }
+.us-field small, .us-register-small, .us-register-hint, .us-register-privacy { color: #62636b; font-size: .82rem; line-height: 1.5; }
+.us-field .us-field-error, .us-field-error { color: #b42318; }
+.us-password-control { display: flex; gap: .5rem; }
+.us-password-control input { min-width: 0; }
+.us-password-toggle { border: 1px solid #d5d7df; border-radius: 9px; padding: 0 .8rem; background: #f9f9fb; color: #2639bc; font: 600 .85rem 'DM Sans', sans-serif; cursor: pointer; }
+.us-password-toggle:focus-visible, .us-register-submit:focus-visible { outline: 3px solid #171717; outline-offset: 3px; }
+.us-register-consent { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1.3rem; }
+.us-register-consent input { width: 1.15rem; height: 1.15rem; accent-color: #364EEF; margin-top: .15rem; }
+.us-register-consent label { line-height: 1.5; }
+.us-register-privacy { margin: 1rem 0 1.3rem; }
+.us-register-submit { min-height: 50px; width: 100%; }
+.us-register-errors, .us-register-notice, .us-register-unavailable { margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 12px; }
+.us-register-errors { border: 1px solid #f1aaa4; background: #fff6f5; color: #8e2018; }
+.us-register-errors ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+.us-register-notice { background: #edf2ff; border: 1px solid #c6d0ff; color: #202d84; }
+.us-register-unavailable { display: grid; gap: .25rem; background: #fff9e9; border: 1px solid #ead7a4; color: #54451f; }
+.us-register-confirmation { max-width: 620px; margin: auto; }
+.us-customer-id { margin: 1.4rem 0 .7rem; padding: 1rem 1.2rem; background: #f2f4ff; border: 1px solid #d7dcff; border-radius: 12px; display: grid; gap: .35rem; }
+.us-customer-id span { color: #555; font-size: .85rem; }
+.us-customer-id strong { color: #2639bc; font: 700 1.55rem Outfit, sans-serif; letter-spacing: .05em; }
+.us-auth-card { max-width: 620px; margin: 0 auto; }
+.us-auth-card form { display: grid; gap: 1rem; }
+.us-auth-card form + p { margin: 1rem 0 0; }
+.us-account-details { display: grid; gap: .8rem; margin: 0 0 1.5rem; }
+.us-account-details > div { display: grid; grid-template-columns: minmax(8rem, .7fr) 1fr; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid #ececf0; }
+.us-account-details dt { color: #62636b; }
+.us-account-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.us-account-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0 0 1.5rem; }
+.us-nav-logout, .us-mobile-logout { margin: 0; }
+.us-nav-logout .us-nav-link { border: 0; background: transparent; font: inherit; cursor: pointer; }
+.us-mobile-logout .us-mobile-nav-link { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer; }
+.us-auth-card .us-password-control { align-items: stretch; }
+.us-auth-card .us-password-control input { flex: 1; width: 0; }
+.us-auth-card button:disabled { cursor: wait; opacity: .7; }
+.us-google-button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .7rem 1rem; border: 1px solid #747775; border-radius: 6px; background: #fff; color: #1f1f1f; font-family: Arial, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color .15s ease, box-shadow .15s ease; }
+.us-google-button:hover { background: #f8faff; box-shadow: 0 1px 3px rgb(60 64 67 / 30%); }
+.us-google-button:focus-visible { outline: 3px solid #364eef; outline-offset: 3px; }
+.us-google-mark { width: 20px; height: 20px; flex: 0 0 20px; }
+.us-auth-divider { display: flex; align-items: center; gap: .8rem; color: #657080; font-size: .9rem; margin: 1rem 0; }
+.us-auth-divider::before, .us-auth-divider::after { content: ""; flex: 1; height: 1px; background: #e2e4e8; }
+.us-account-identities { border-top: 1px solid #e9e8e3; margin-top: 1.5rem; padding-top: 1.25rem; }
+.us-account-identities h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.us-account-identities form { margin-top: .75rem; }
+@media (max-width: 640px) { .us-register-page { padding: 2rem 0 3rem; } .us-register-grid { grid-template-columns: 1fr; } .us-field-wide { grid-column: auto; } .us-register-card { border-radius: 15px; } }
+/* Authenticated account session list: clear, responsive, and free of device identifiers. */
+.us-account-sessions{list-style:none;padding:0;display:grid;gap:14px}.us-account-sessions li{display:grid;gap:7px;padding:16px;border:1px solid #dce4ea;border-radius:12px;background:#fff}.us-account-sessions li span{color:#5e6c79}.us-account-sessions form{margin-top:6px}

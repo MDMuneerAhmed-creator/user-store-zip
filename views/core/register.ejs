@@ -1,0 +1,65 @@
+<%- include('../partials/header', { title: 'Create a customer account | User Store', currentPath: '/register/', metaDescription: 'Create a User Store customer account.' }) %>
+<section class="us-register-page">
+  <div class="us-container us-register-container">
+    <div class="us-register-intro">
+      <span class="us-register-eyebrow">USER STORE CUSTOMER ACCOUNT</span>
+      <h1>Create your account</h1>
+      <p>Keep your details ready for a simpler experience with User Store.</p>
+    </div>
+
+    <% if (notice) { %><div class="us-register-notice" role="status"><%= notice %></div><% } %>
+    <% if (unavailable) { %><div class="us-register-unavailable" role="status"><strong>Registration is temporarily unavailable.</strong><span>Email verification delivery and security configuration must be ready before an account can be created.</span></div><% } %>
+    <% if (customerId) { %>
+      <section class="us-register-card us-register-confirmation" aria-labelledby="registration-status-title">
+        <p class="us-register-eyebrow">REGISTRATION STATUS</p>
+        <h2 id="registration-status-title">Your request is received</h2>
+        <p>Your account is pending email verification. Check your inbox for a verification message before signing in becomes available.</p>
+        <div class="us-customer-id"><span>Your customer ID</span><strong><%= customerId %></strong></div>
+        <p class="us-register-small">Keep this ID for reference. It is not a password or sign-in credential.</p>
+        <form class="us-register-resend" method="post" action="/register/resend/">
+          <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+          <label for="resendEmail">Need another verification message? Enter your email address.</label>
+          <div><input id="resendEmail" name="email" type="email" required maxlength="254" autocomplete="email"><button class="us-btn us-btn-secondary" type="submit">Request email</button></div>
+        </form>
+      </section>
+    <% } else { %>
+      <form class="us-register-card us-register-form" method="post" action="/register/" autocomplete="on">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <% if (Object.keys(errors).length) { %>
+          <div class="us-register-errors" role="alert" tabindex="-1">
+            <strong>Please review the highlighted fields.</strong>
+            <ul><% Object.values(errors).forEach((message) => { %><li><%= message %></li><% }); %></ul>
+          </div>
+        <% } %>
+        <div class="us-register-section">
+          <h2>Your details</h2>
+          <div class="us-register-grid">
+            <div class="us-field"><label for="fullName">Full name <span>(required)</span></label><input id="fullName" name="fullName" required maxlength="120" autocomplete="name" value="<%= values.fullName || '' %>" aria-invalid="<%= Boolean(errors.fullName) %>"><% if (errors.fullName) { %><small><%= errors.fullName %></small><% } %></div>
+            <div class="us-field"><label for="mobileNumber">Mobile number <span>(required)</span></label><input id="mobileNumber" name="mobileNumber" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="18" placeholder="10-digit Indian mobile number" value="<%= values.mobileNumber || '' %>" aria-invalid="<%= Boolean(errors.mobileNumber) %>"><small>Mobile number ownership is not verified during registration.</small><% if (errors.mobileNumber) { %><small class="us-field-error"><%= errors.mobileNumber %></small><% } %></div>
+            <div class="us-field"><label for="email">Email address <span>(required)</span></label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="<%= values.email || '' %>" aria-invalid="<%= Boolean(errors.email) %>"><% if (errors.email) { %><small><%= errors.email %></small><% } %></div>
+            <div class="us-field"><label for="villageOrTown">Village or town <span>(required)</span></label><input id="villageOrTown" name="villageOrTown" required maxlength="100" autocomplete="address-level3" value="<%= values.villageOrTown || '' %>" aria-invalid="<%= Boolean(errors.villageOrTown) %>"><% if (errors.villageOrTown) { %><small><%= errors.villageOrTown %></small><% } %></div>
+            <div class="us-field"><label for="district">District <span>(required)</span></label><input id="district" name="district" required maxlength="100" autocomplete="address-level2" value="<%= values.district || '' %>" aria-invalid="<%= Boolean(errors.district) %>"><% if (errors.district) { %><small><%= errors.district %></small><% } %></div>
+            <div class="us-field"><label for="state">State <span>(required)</span></label><input id="state" name="state" required maxlength="100" autocomplete="address-level1" value="<%= values.state || 'Assam' %>" aria-invalid="<%= Boolean(errors.state) %>"><% if (errors.state) { %><small><%= errors.state %></small><% } %></div>
+            <div class="us-field"><label for="pinCode">PIN code <span>(required)</span></label><input id="pinCode" name="pinCode" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{6}" required maxlength="6" value="<%= values.pinCode || '' %>" aria-invalid="<%= Boolean(errors.pinCode) %>"><% if (errors.pinCode) { %><small><%= errors.pinCode %></small><% } %></div>
+            <div class="us-field us-field-wide"><label for="address">Address <span>(optional)</span></label><textarea id="address" name="address" maxlength="300" autocomplete="street-address" rows="3"><%= values.address || '' %></textarea></div>
+          </div>
+        </div>
+        <div class="us-register-section">
+          <h2>Secure your account</h2>
+          <p class="us-register-hint">Use at least 15 characters. Spaces and Unicode characters are supported.</p>
+          <div class="us-register-grid">
+            <div class="us-field"><label for="password">Password <span>(required)</span></label><div class="us-password-control"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="15" maxlength="256" aria-describedby="password-help" aria-invalid="<%= Boolean(errors.password) %>"><button type="button" class="us-password-toggle" data-password-target="password" aria-label="Show password">Show</button></div><small id="password-help">At least 15 characters; no arbitrary symbol rules.</small><% if (errors.password) { %><small class="us-field-error"><%= errors.password %></small><% } %></div>
+            <div class="us-field"><label for="confirmPassword">Confirm password <span>(required)</span></label><div class="us-password-control"><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required minlength="15" maxlength="256" aria-invalid="<%= Boolean(errors.confirmPassword) %>"><button type="button" class="us-password-toggle" data-password-target="confirmPassword" aria-label="Show password">Show</button></div><% if (errors.confirmPassword) { %><small class="us-field-error"><%= errors.confirmPassword %></small><% } %></div>
+          </div>
+        </div>
+        <div class="us-register-consent"><input id="acceptTerms" type="checkbox" name="acceptTerms" required <%= values.acceptTerms ? 'checked' : '' %>><label for="acceptTerms"><% if (legalDocumentsApproved) { %>I accept the User Store terms and privacy notice.<% } else { %>I acknowledge this account registration data notice. Draft terms and privacy documents are not approved or accepted here.<% } %> <span>(required)</span></label></div>
+        <% if (errors.acceptTerms) { %><small class="us-field-error"><%= errors.acceptTerms %></small><% } %>
+        <p class="us-register-privacy">We only ask for account and contact details needed to create your customer account. Do not submit Aadhaar, PAN, bank details, government documents or biometric information here. <% if (legalDocumentsApproved) { %>The approved terms and privacy notice apply to this registration.<% } else { %>Formal terms and privacy documents are pending approval; production registration remains unavailable until they are approved and email delivery is configured.<% } %></p>
+        <button class="us-btn us-btn-primary us-register-submit" type="submit" <%= unavailable ? 'disabled' : '' %>>Create customer account</button>
+      </form>
+      <% if (googleAuthEnabled) { %><div class="us-auth-divider" role="separator"><span>or create an account with</span></div><%- include('../partials/google_button') %><% } %>
+    <% } %>
+  </div>
+</section>
+<script src="/static/core/js/registration.js" defer></script>
+<%- include('../partials/footer') %>

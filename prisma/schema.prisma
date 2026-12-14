@@ -13,22 +13,100 @@ generator client {
 model User {
   id                 Int                  @id @default(autoincrement())
   email              String               @unique
-  passwordHash       String               @map("password_hash")
+  passwordHash       String?              @map("password_hash")
   fullName           String               @map("full_name")
   phoneNumber        String?              @map("phone_number")
+  customerId         String?              @unique @map("customer_id")
+  normalizedPhoneNumber String?           @unique @map("normalized_phone_number")
+  villageOrTown      String?              @map("village_or_town")
+  district           String?
+  state              String?
+  postalCode         String?              @map("postal_code")
+  address            String?
+  termsAcceptedAt    DateTime?             @map("terms_accepted_at")
+  termsVersion       String?               @map("terms_version")
+  privacyVersion     String?               @map("privacy_version")
   isActive           Boolean              @default(true) @map("is_active")
   isEmailVerified    Boolean              @default(false) @map("is_email_verified")
+  isPhoneVerified    Boolean              @default(false) @map("is_phone_verified")
   createdAt          DateTime             @default(now()) @map("created_at")
   updatedAt          DateTime             @updatedAt @map("updated_at")
   roles              UserRole[]
   sessions           Session[]
+  serviceApplications ServiceApplication[]
+  productOrders      ProductOrder[]
   passwordResets     PasswordResetToken[]
   supportTickets     SupportTicket[]
   notifications      Notification[]
   auditLogs          AuditLog[]
   priceChanges       ServicePriceHistory[]
+  emailVerificationTokens EmailVerificationToken[]
+  registrationConfirmations RegistrationConfirmation[]
+  externalIdentities  ExternalIdentity[]
+  oauthTransactions   OAuthAuthorizationTransaction[]
+  adminMfa           AdminMfa?
+  adminAuthChallenges AdminAuthChallenge[]
+  adminRecoveryCodes AdminMfaRecoveryCode[]
 
   @@map("users")
+}
+
+model ExternalIdentity {
+  id                Int      @id @default(autoincrement())
+  userId            Int      @map("user_id")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          String   @db.VarChar(32)
+  subject           String   @db.VarChar(255)
+  profileCompleted  Boolean  @default(true) @map("profile_completed")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@map("external_identities")
+}
+
+model OAuthAuthorizationTransaction {
+  id            Int       @id @default(autoincrement())
+  provider      String    @db.VarChar(32)
+  stateHash     String    @unique @map("state_hash") @db.Char(64)
+  nonce         String    @db.VarChar(128)
+  codeVerifier  String    @map("code_verifier") @db.VarChar(128)
+  purpose       String    @db.VarChar(16)
+  linkUserId    Int?      @map("link_user_id")
+  linkUser      User?     @relation(fields: [linkUserId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime  @map("expires_at")
+  usedAt        DateTime? @map("used_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("oauth_authorization_transactions")
+}
+
+model EmailVerificationToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+model RegistrationConfirmation {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("registration_confirmations")
 }
 
 model Role {
@@ -56,12 +134,63 @@ model Session {
   userId       Int      @map("user_id")
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash    String   @unique @map("token_hash")
+  csrfTokenHash String? @map("csrf_token_hash")
   ipAddress    String?  @map("ip_address")
   userAgent    String?  @map("user_agent")
   expiresAt    DateTime @map("expires_at")
+  authContext  String   @default("CUSTOMER") @map("auth_context") @db.VarChar(16)
+  assuranceLevel Int    @default(1) @map("assurance_level")
+  idleExpiresAt DateTime? @map("idle_expires_at")
+  absoluteExpiresAt DateTime? @map("absolute_expires_at")
+  lastActivityAt DateTime @default(now()) @map("last_activity_at")
+  lastMfaAt    DateTime? @map("last_mfa_at")
+  recentAuthAt DateTime? @map("recent_auth_at")
+  revokedAt    DateTime? @map("revoked_at")
   createdAt    DateTime @default(now()) @map("created_at")
 
+  @@index([userId, authContext])
+  @@index([expiresAt])
+  @@index([revokedAt])
   @@map("sessions")
+}
+
+model AdminMfa {
+  userId                  Int       @id @map("user_id")
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedSecret         String    @map("encrypted_secret")
+  enabledAt               DateTime  @map("enabled_at")
+  lastAcceptedStep        BigInt?   @map("last_accepted_step")
+  pendingEncryptedSecret String?   @map("pending_encrypted_secret")
+  pendingExpiresAt        DateTime? @map("pending_expires_at")
+  pendingStartedAt        DateTime? @map("pending_started_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@map("admin_mfa")
+}
+
+model AdminAuthChallenge {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @map("user_id")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  expiresAt   DateTime  @map("expires_at")
+  consumedAt  DateTime? @map("consumed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, expiresAt])
+  @@map("admin_auth_challenges")
+}
+
+model AdminMfaRecoveryCode {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @unique @map("code_hash") @db.Char(64)
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, usedAt])
+  @@map("admin_mfa_recovery_codes")
 }
 
 model PasswordResetToken {
@@ -74,6 +203,17 @@ model PasswordResetToken {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("password_reset_tokens")
+}
+
+model LoginAttemptBucket {
+  keyHash         String    @id @map("key_hash")
+  failures        Int       @default(0)
+  windowStartedAt DateTime  @db.Timestamp(3) @map("window_started_at")
+  blockedUntil    DateTime? @db.Timestamp(3) @map("blocked_until")
+  updatedAt       DateTime  @db.Timestamp(3) @updatedAt @map("updated_at")
+
+  @@index([blockedUntil])
+  @@map("login_attempt_buckets")
 }
 
 // ---------------------------------------------------------------------------
@@ -247,6 +387,8 @@ model ServiceApplication {
   id                Int                        @id @default(autoincrement())
   serviceId         Int                        @map("service_id")
   service           Service                    @relation(fields: [serviceId], references: [id])
+  userId            Int?                       @map("user_id")
+  user              User?                      @relation(fields: [userId], references: [id])
   formVersionId     Int?                       @map("form_version_id")
   formVersion       ServiceFormVersion?        @relation(fields: [formVersionId], references: [id])
   applicationNumber String                     @unique @map("application_number")
@@ -264,6 +406,7 @@ model ServiceApplication {
   transactions      PaymentTransaction[]
   apiUsageRecords   ApiUsageRecord[]
 
+  @@index([userId])
   @@map("service_applications")
 }
 
@@ -438,6 +581,8 @@ model ProductOrder {
   customerName     String               @map("customer_name")
   customerPhone    String               @map("customer_phone")
   customerEmail    String?              @map("customer_email")
+  userId           Int?                 @map("user_id")
+  user             User?                @relation(fields: [userId], references: [id])
   totalAmountPaise Int                  @map("total_amount_paise")
   status           String               @default("pending")
   notes            String?
@@ -446,6 +591,7 @@ model ProductOrder {
   items            ProductOrderItem[]
   transactions     PaymentTransaction[]
 
+  @@index([userId])
   @@map("product_orders")
 }
 
