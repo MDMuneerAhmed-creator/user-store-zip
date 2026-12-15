@@ -1,0 +1,119 @@
+<div class="us-app-review-stack" id="usAppReviewContainer">
+    <div class="us-app-review-block">
+        <div class="us-app-review-head">
+            <div>
+                <span class="us-app-review-kicker">Section 01</span>
+                <h3>Selected Service, Processing &amp; Instructions</h3>
+            </div>
+            <button type="button" class="us-app-edit-btn" data-step-jump="1">Edit</button>
+        </div>
+        <dl class="us-app-review-grid">
+            <div>
+                <dt>Service Name</dt>
+                <dd><%= service.name %></dd>
+            </div>
+            <div>
+                <dt>Category</dt>
+                <dd><%= service.categoryName %></dd>
+            </div>
+            <div>
+                <dt>Processing Method</dt>
+                <dd><%= processingMeta.badgeLabel %> (<%= processingMeta.code %>)</dd>
+            </div>
+            <div>
+                <dt>Estimated Processing Time</dt>
+                <dd><%= service.estimatedProcessingTime %></dd>
+            </div>
+        </dl>
+        <% if (Array.isArray(service.customerInstructions) && service.customerInstructions.length > 0) { %>
+            <div class="us-app-review-instructions">
+                <strong>Customer Instructions:</strong>
+                <ul>
+                    <% service.customerInstructions.forEach(function(instr) { %>
+                        <li><%= instr %></li>
+                    <% }); %>
+                </ul>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="us-app-review-block">
+        <div class="us-app-review-head">
+            <div>
+                <span class="us-app-review-kicker">Section 02</span>
+                <h3>Applicant Details (Masked Identifier Preview)</h3>
+            </div>
+            <button type="button" class="us-app-edit-btn" data-step-jump="2">Edit</button>
+        </div>
+        <p class="us-app-review-mask-note">
+            Sensitive sample identifiers (email, mobile number, date of birth) are masked on this review screen. Synthetic data stays in memory only.
+        </p>
+        <dl class="us-app-review-grid" id="usReviewApplicantFields"></dl>
+    </div>
+
+    <div class="us-app-review-block">
+        <div class="us-app-review-head">
+            <div>
+                <span class="us-app-review-kicker">Section 03</span>
+                <h3>Service-Specific Information &amp; Preview Confirmation</h3>
+            </div>
+            <button type="button" class="us-app-edit-btn" data-step-jump="3">Edit</button>
+        </div>
+        <dl class="us-app-review-grid" id="usReviewServiceFields"></dl>
+        <div class="us-app-review-consent" id="usReviewConsentBanner">
+            <strong>Preview Accuracy Declaration:</strong> <span id="usReviewConsentState">Pending confirmation</span>
+        </div>
+    </div>
+
+    <div class="us-app-review-block">
+        <div class="us-app-review-head">
+            <div>
+                <span class="us-app-review-kicker">Section 04</span>
+                <h3>Required Document Checklist &amp; Verification</h3>
+            </div>
+            <button type="button" class="us-app-edit-btn" data-step-jump="4">Edit All</button>
+        </div>
+
+        <div class="us-app-review-doc-summary" id="usReviewDocSummaryBar">
+            <span class="us-tabular" id="usReviewDocReadiness">0 of 0 required documents attached</span>
+            <span class="us-app-doc-badge is-conditional">Synthetic metadata preview · Stage 16F handles storage &amp; malware scan</span>
+        </div>
+
+        <div class="us-app-missing-docs-alert" id="usReviewMissingDocsBanner" role="status" hidden>
+            <strong>Missing mandatory documents detected:</strong>
+            <span id="usReviewMissingDocsText">Attach or replace missing required documents below before proceeding to payment summary.</span>
+        </div>
+
+        <ul class="us-app-review-doc-list" id="usReviewDocList"></ul>
+    </div>
+
+    <div class="us-app-review-block">
+        <div class="us-app-review-head">
+            <div>
+                <span class="us-app-review-kicker">Section 05</span>
+                <h3>Customer Consent for Authorized Manual Application Processing</h3>
+            </div>
+        </div>
+        <div class="us-app-manual-consent-box" id="usReviewManualConsentBox">
+            <label class="us-app-consent-label" for="usReviewManualProcessingConsent">
+                <input type="checkbox" id="usReviewManualProcessingConsent" required>
+                <span>
+                    <strong>I authorize User Store</strong> to manually review my submitted application details and uploaded supporting documents solely for preparing, verifying, and submitting this service application on my behalf (or completing local studio preparation). I understand that in this Stage 16C preview no real documents are stored or transmitted; actual document storage, access control, and malware scanning will be enforced in Stage 16F.
+                </span>
+            </label>
+            <p class="us-app-field-error" id="usReviewManualConsentError" role="alert" hidden>
+                Please confirm customer consent for authorized manual application processing before proceeding to payment summary.
+            </p>
+        </div>
+    </div>
+
+    <div class="us-app-review-block">
+        <div class="us-app-review-head">
+            <div>
+                <span class="us-app-review-kicker">Section 06</span>
+                <h3>Illustrative Pricing Breakdown</h3>
+            </div>
+        </div>
+        <%- include('./pricing_summary', { pricing: service.pricing, pricingScope: 'review' }) %>
+    </div>
+</div>

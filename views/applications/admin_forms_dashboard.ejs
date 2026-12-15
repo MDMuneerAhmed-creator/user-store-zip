@@ -1,0 +1,262 @@
+<%- include('../partials/header', { title: 'Stage 16B Admin Form Builder Dashboard | User Store', currentPath: '/preview/admin/forms/', metaDescription: 'Development preview of the User Store Stage 16B Administrator Dynamic Service Form Builder Dashboard.' }) %>
+<link rel="stylesheet" href="/static/core/css/applications.css">
+<link rel="stylesheet" href="/static/core/css/admin-form-builder.css">
+
+<%
+  const initialDashboardJson = JSON.stringify({
+    forms,
+    unconfiguredServices,
+    processingModes,
+  }).replace(/</g, '\\u003c');
+%>
+
+<section class="us-app-preview-banner" role="region" aria-label="Development preview notice">
+    <div class="us-fb-container us-app-preview-banner-inner">
+        <span class="us-app-dev-pill">STAGE 16B PREVIEW</span>
+        <p>
+            <strong>Administrator Form Builder Preview:</strong> Uses isolated synthetic service and form fixtures only. Changes stay in browser preview state; no production authentication, database, or live service forms are modified.
+        </p>
+    </div>
+</section>
+
+<section class="us-page-header us-fb-page-header">
+    <div class="us-fb-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <a href="/preview/apply/">Stage 16A Customer Preview</a>
+            <span aria-hidden="true">/</span>
+            <span>Stage 16B Admin Form Builder</span>
+        </nav>
+
+        <div class="us-fb-header-row">
+            <div>
+                <div class="us-eyebrow">Stage 16B · Administrator Studio Preview</div>
+                <h1 class="us-page-title">Dynamic Service Form Builder</h1>
+                <p class="us-page-subtitle">
+                    Configure multi-step customer application fields, structured conditional logic, document checklists, and form versions for User Store services.
+                </p>
+            </div>
+            <div class="us-fb-header-actions">
+                <a class="us-btn us-btn-secondary" href="/preview/apply/">
+                    Customer Preview Hub
+                </a>
+                <a class="us-btn us-btn-secondary" href="/preview/admin/pricing/">
+                    Pricing &amp; Statuses
+                </a>
+                <a class="us-btn us-btn-primary" href="/preview/admin/forms/new/" id="usFbCreateFormBtn">
+                    + Create Form
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-fb-container">
+        <div id="usFbDashboardNotice" class="us-fb-notice-bar" role="status" aria-live="polite" hidden>
+            <span id="usFbDashboardNoticeText"></span>
+            <button type="button" class="us-fb-mini-btn" id="usFbResetPreviewStoreBtn">Reset Synthetic Preview Data</button>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="us-fb-kpi-grid" aria-label="Form configuration metrics">
+            <article class="us-fb-kpi-card">
+                <span class="us-fb-kpi-label">Total Service Forms</span>
+                <strong class="us-fb-kpi-value us-tabular" id="usFbKpiTotal"><%= forms.length %></strong>
+                <span class="us-fb-kpi-note">Across all version states</span>
+            </article>
+            <article class="us-fb-kpi-card is-published">
+                <span class="us-fb-kpi-label">Published Forms</span>
+                <strong class="us-fb-kpi-value us-tabular" id="usFbKpiPublished"><%= forms.filter((f) => f.status === 'PUBLISHED').length %></strong>
+                <span class="us-fb-kpi-note">Active in customer preview</span>
+            </article>
+            <article class="us-fb-kpi-card is-draft">
+                <span class="us-fb-kpi-label">Draft Forms</span>
+                <strong class="us-fb-kpi-value us-tabular" id="usFbKpiDraft"><%= forms.filter((f) => f.status === 'DRAFT').length %></strong>
+                <span class="us-fb-kpi-note">Awaiting review &amp; publish</span>
+            </article>
+            <article class="us-fb-kpi-card is-unconfigured">
+                <span class="us-fb-kpi-label">Services Without Forms</span>
+                <strong class="us-fb-kpi-value us-tabular" id="usFbKpiUnconfigured"><%= unconfiguredServices.length %></strong>
+                <span class="us-fb-kpi-note">Ready for new form setup</span>
+            </article>
+        </div>
+
+        <!-- Configured Forms Panel -->
+        <div class="us-fb-panel">
+            <div class="us-fb-panel-header">
+                <div>
+                    <h2>Configured Service Forms</h2>
+                    <p class="us-fb-panel-sub">Search, filter, edit, duplicate, preview, inspect version history, or archive synthetic service forms.</p>
+                </div>
+                <span class="us-app-draft-badge us-tabular" id="usFbFilteredCountLabel"><%= forms.length %> forms shown</span>
+            </div>
+
+            <div class="us-fb-filters" role="search" aria-label="Filter configured service forms">
+                <div class="us-fb-filter-field">
+                    <label for="usFbSearchInput">Search Forms or Services</label>
+                    <input id="usFbSearchInput"
+                           class="us-fb-input"
+                           type="search"
+                           placeholder="Search by service name, form title, or slug...">
+                </div>
+                <div class="us-fb-filter-field">
+                    <label for="usFbCategoryFilter">Service Category</label>
+                    <select id="usFbCategoryFilter" class="us-fb-select">
+                        <option value="ALL">All Categories</option>
+                        <% categories.forEach(function(cat) { %>
+                            <option value="<%= cat %>"><%= cat %></option>
+                        <% }); %>
+                    </select>
+                </div>
+                <div class="us-fb-filter-field">
+                    <label for="usFbStatusFilter">Form Status</label>
+                    <select id="usFbStatusFilter" class="us-fb-select">
+                        <option value="ALL">All Statuses</option>
+                        <option value="PUBLISHED">Published</option>
+                        <option value="DRAFT">Draft</option>
+                        <option value="ARCHIVED">Archived</option>
+                    </select>
+                </div>
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usFbClearFiltersBtn">
+                    Clear Filters
+                </button>
+            </div>
+
+            <div class="us-fb-table-wrap">
+                <table class="us-fb-table" aria-label="Configured service forms table">
+                    <thead>
+                        <tr>
+                            <th>Service &amp; Form</th>
+                            <th>Category &amp; Mode</th>
+                            <th>Version</th>
+                            <th>Status</th>
+                            <th>Schema</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usFbFormsTbody">
+                        <% forms.forEach(function(form) {
+                            const statusClass = form.status === 'PUBLISHED' ? 'is-published' : (form.status === 'DRAFT' ? 'is-draft' : 'is-archived');
+                        %>
+                            <tr data-form-row="<%= form.slug %>">
+                                <td>
+                                    <div class="us-fb-form-title-cell">
+                                        <strong><%= form.formTitle %></strong>
+                                        <span><%= form.serviceName %> · <code><%= form.slug %></code></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div><%= form.categoryName %></div>
+                                    <small class="us-app-req-tag">Mode: <code><%= form.processingMode %></code></small>
+                                </td>
+                                <td>
+                                    <span class="us-fb-version-tag"><%= form.currentVersion %></span>
+                                    <div class="us-app-req-tag"><%= form.updatedAt %></div>
+                                </td>
+                                <td>
+                                    <span class="us-fb-status-badge <%= statusClass %>"><%= form.status %></span>
+                                </td>
+                                <td class="us-tabular">
+                                    <div><%= form.fields.length %> fields</div>
+                                    <small class="us-app-req-tag"><%= form.documents.length %> documents</small>
+                                </td>
+                                <td>
+                                    <div class="us-fb-row-actions">
+                                        <a class="us-fb-mini-btn is-primary" href="/preview/admin/forms/<%= form.slug %>/">Edit</a>
+                                        <button type="button" class="us-fb-mini-btn" data-action="preview" data-slug="<%= form.slug %>">Preview</button>
+                                        <button type="button" class="us-fb-mini-btn" data-action="duplicate" data-slug="<%= form.slug %>">Duplicate</button>
+                                        <button type="button" class="us-fb-mini-btn" data-action="versions" data-slug="<%= form.slug %>">Versions (<%= form.versions.length %>)</button>
+                                        <button type="button" class="us-fb-mini-btn is-danger" data-action="archive" data-slug="<%= form.slug %>">
+                                            <%= form.status === 'ARCHIVED' ? 'Restore' : 'Archive' %>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="usFbEmptyFormsState" class="us-fb-empty-state" hidden>
+                <strong>No forms match your current search or filter criteria.</strong>
+                <p>Try clearing the category or status filters to see all synthetic forms.</p>
+            </div>
+        </div>
+
+        <!-- Services Without Configured Forms -->
+        <div class="us-fb-panel">
+            <div class="us-fb-panel-header">
+                <div>
+                    <h2>Services Without Configured Forms</h2>
+                    <p class="us-fb-panel-sub">Synthetic User Store services that do not yet have an active dynamic application schema.</p>
+                </div>
+                <span class="us-app-draft-badge us-tabular"><%= unconfiguredServices.length %> unconfigured</span>
+            </div>
+
+            <div class="us-fb-unconfigured-grid" id="usFbUnconfiguredGrid">
+                <% unconfiguredServices.forEach(function(svc) { %>
+                    <article class="us-fb-unconfigured-card" data-unconfigured-cat="<%= svc.categoryName %>">
+                        <span class="us-fb-unconfigured-cat"><%= svc.categoryName %> · <%= svc.processingMode %></span>
+                        <h3><%= svc.serviceName %></h3>
+                        <p><%= svc.description %></p>
+                        <div>
+                            <a class="us-btn us-btn-secondary us-btn-sm" href="/preview/admin/forms/new/?service=<%= encodeURIComponent(svc.slug) %>">
+                                Create Form
+                            </a>
+                        </div>
+                    </article>
+                <% }); %>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal: Version History -->
+<div class="us-fb-modal-backdrop" id="usFbVersionsModal" role="dialog" aria-modal="true" aria-labelledby="usFbVersionsModalTitle" hidden>
+    <div class="us-fb-modal">
+        <div class="us-fb-modal-head">
+            <h3 id="usFbVersionsModalTitle">Form Version History</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-modal="usFbVersionsModal" aria-label="Close version history">Close</button>
+        </div>
+        <div class="us-fb-modal-body" id="usFbVersionsModalBody"></div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-close-modal="usFbVersionsModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Live Safe Form Preview -->
+<div class="us-fb-modal-backdrop" id="usFbPreviewModal" role="dialog" aria-modal="true" aria-labelledby="usFbPreviewModalTitle" hidden>
+    <div class="us-fb-modal">
+        <div class="us-fb-modal-head">
+            <h3 id="usFbPreviewModalTitle">Customer Application Form Preview</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-modal="usFbPreviewModal" aria-label="Close form preview">Close</button>
+        </div>
+        <div class="us-fb-modal-body" id="usFbPreviewModalBody"></div>
+        <div class="us-fb-modal-foot" id="usFbPreviewModalFoot"></div>
+    </div>
+</div>
+
+<!-- Modal: Archive / Restore Confirmation -->
+<div class="us-fb-modal-backdrop" id="usFbArchiveModal" role="dialog" aria-modal="true" aria-labelledby="usFbArchiveModalTitle" hidden>
+    <div class="us-fb-modal is-narrow">
+        <div class="us-fb-modal-head">
+            <h3 id="usFbArchiveModalTitle">Archive Form</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-modal="usFbArchiveModal" aria-label="Close confirmation">Close</button>
+        </div>
+        <div class="us-fb-modal-body">
+            <p id="usFbArchiveModalMessage"></p>
+        </div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-close-modal="usFbArchiveModal">Cancel</button>
+            <button type="button" class="us-btn us-btn-primary us-btn-sm" id="usFbConfirmArchiveBtn">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="usAdminFormsDashboardData"><%- initialDashboardJson %></script>
+<script src="/static/core/js/admin-form-dashboard.js" defer></script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,22 @@
+<%
+  const s = typeof statusMeta !== 'undefined' && statusMeta ? statusMeta : {
+    code: 'DRAFT',
+    label: 'Draft',
+    tone: 'neutral',
+    stageGroup: 'Pre-Submission',
+    customerSummary: 'Application is in draft state.',
+    adminNote: ''
+  };
+  const showDetail = typeof detailed !== 'undefined' ? Boolean(detailed) : false;
+  const audience = typeof roleAudience !== 'undefined' ? roleAudience : 'customer';
+%>
+<div class="us-status-item is-tone-<%= s.tone %><%= showDetail ? ' is-detailed' : '' %>" data-status-code="<%= s.code %>">
+    <span class="us-status-chip">
+        <span class="us-status-marker" aria-hidden="true"></span>
+        <span class="us-status-label"><%= s.label %></span>
+        <span class="us-status-group">· <%= s.stageGroup %></span>
+    </span>
+    <% if (showDetail) { %>
+        <p class="us-status-summary"><%= audience === 'admin' ? s.adminNote : s.customerSummary %></p>
+    <% } %>
+</div>

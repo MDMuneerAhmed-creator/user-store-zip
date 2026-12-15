@@ -1,0 +1,248 @@
+<%- include('../partials/header', { title: `${formRecord.formTitle} — Form Builder | User Store`, currentPath: '/preview/admin/forms/', metaDescription: 'Stage 16B three-panel dynamic service form builder interface preview.' }) %>
+<link rel="stylesheet" href="/static/core/css/applications.css">
+<link rel="stylesheet" href="/static/core/css/admin-form-builder.css">
+
+<%
+  const builderBootstrapJson = JSON.stringify({
+    formRecord,
+    isNewForm,
+    palette,
+    processingModes,
+    sensitivityLabels,
+    categories,
+    stage16aSlug,
+  }).replace(/</g, '\\u003c');
+%>
+
+<section class="us-app-preview-banner" role="region" aria-label="Development preview notice">
+    <div class="us-fb-container us-app-preview-banner-inner">
+        <span class="us-app-dev-pill">STAGE 16B PREVIEW</span>
+        <p>
+            <strong>Visual Form Builder (Synthetic Data):</strong> Structured schema &amp; condition builder with browser preview persistence only. Zero arbitrary code execution, zero raw HTML injection, and zero database writes.
+        </p>
+    </div>
+</section>
+
+<section class="us-page-header us-fb-page-header">
+    <div class="us-fb-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <a href="/preview/admin/forms/">Stage 16B Admin Forms Dashboard</a>
+            <span aria-hidden="true">/</span>
+            <span id="usFbBreadcrumbTitle"><%= formRecord.formTitle %></span>
+        </nav>
+
+        <div class="us-fb-header-row">
+            <div>
+                <div class="us-eyebrow">Stage 16B · Visual Form Schema Studio</div>
+                <h1 class="us-page-title" id="usFbPageTitle"><%= formRecord.formTitle %></h1>
+                <p class="us-page-subtitle" id="usFbPageSubtitle"><%= formRecord.serviceName %> · <code><%= formRecord.slug %></code></p>
+            </div>
+            <div class="us-fb-header-actions">
+                <a class="us-btn us-btn-secondary us-btn-sm" href="/preview/admin/forms/">← Back to Forms Dashboard</a>
+                <% if (stage16aSlug) { %>
+                    <a class="us-btn us-btn-secondary us-btn-sm" href="/preview/apply/<%= stage16aSlug %>/">Open Stage 16A Customer Page</a>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="us-section us-fb-builder-section">
+    <div class="us-fb-container">
+        <div id="usFbBuilderNotice" class="us-fb-notice-bar" role="status" aria-live="polite" hidden>
+            <span id="usFbBuilderNoticeText"></span>
+            <button type="button" class="us-fb-mini-btn" id="usFbDismissNoticeBtn">Dismiss</button>
+        </div>
+
+        <!-- Top Builder Status & Version Bar -->
+        <div class="us-fb-builder-topbar">
+            <div class="us-fb-builder-meta">
+                <span class="us-fb-status-badge <%= formRecord.status === 'PUBLISHED' ? 'is-published' : (formRecord.status === 'DRAFT' ? 'is-draft' : 'is-archived') %>" id="usFbTopStatusBadge">
+                    <%= formRecord.status %>
+                </span>
+                <span class="us-fb-version-tag" id="usFbTopVersionTag"><%= formRecord.currentVersion %></span>
+                <span class="us-app-draft-badge us-tabular" id="usFbSaveStateBadge">Loaded from synthetic fixture</span>
+            </div>
+
+            <div class="us-fb-builder-actions">
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usFbOpenVersionsBtn">
+                    Version History (<span id="usFbVersionCount"><%= formRecord.versions.length %></span>)
+                </button>
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usFbLivePreviewBtn">
+                    Preview Form
+                </button>
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usFbSaveDraftBtn">
+                    Save Draft (Preview)
+                </button>
+                <button type="button" class="us-btn us-btn-primary us-btn-sm" id="usFbPublishBtn">
+                    Publish New Version (Preview)
+                </button>
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usFbArchiveToggleBtn">
+                    <%= formRecord.status === 'ARCHIVED' ? 'Restore Draft' : 'Archive Form' %>
+                </button>
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usFbResetFixtureBtn">
+                    Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Panel Switcher Tabs -->
+        <div class="us-fb-mobile-tabs" role="tablist" aria-label="Form builder panels">
+            <button type="button" class="us-fb-mobile-tab" role="tab" aria-selected="false" data-mobile-panel="palette">
+                1. Components
+            </button>
+            <button type="button" class="us-fb-mobile-tab is-active" role="tab" aria-selected="true" data-mobile-panel="canvas">
+                2. Form Canvas
+            </button>
+            <button type="button" class="us-fb-mobile-tab" role="tab" aria-selected="false" data-mobile-panel="config">
+                3. Field Config
+            </button>
+        </div>
+
+        <!-- Three-Panel Desktop Workbench -->
+        <div class="us-fb-workbench">
+            <!-- LEFT PANEL: Available Field Components -->
+            <aside class="us-fb-col us-fb-col-sticky" data-panel-role="palette" data-mobile-hidden="true" aria-label="Available field components">
+                <div class="us-fb-col-head">
+                    <h2>Field Components</h2>
+                    <p>Drag onto the canvas or press to add at the end of a section.</p>
+                </div>
+                <div class="us-fb-col-body" id="usFbPaletteContainer">
+                    <% ['Basic Inputs', 'Choices & Files', 'Structure & Logic'].forEach(function(groupName) { %>
+                        <div class="us-fb-palette-group">
+                            <h3 class="us-fb-palette-group-title"><%= groupName %></h3>
+                            <div class="us-fb-palette-list">
+                                <% palette.filter((p) => p.group === groupName).forEach(function(item) { %>
+                                    <button type="button"
+                                            class="us-fb-palette-item"
+                                            draggable="true"
+                                            data-palette-kind="<%= item.kind %>"
+                                            data-default-step="<%= item.defaultStep %>"
+                                            title="Add <%= item.label %> to form">
+                                        <span class="us-fb-palette-item-info">
+                                            <strong><%= item.label %></strong>
+                                            <span><%= item.description %></span>
+                                        </span>
+                                        <span class="us-fb-palette-plus" aria-hidden="true">+</span>
+                                    </button>
+                                <% }); %>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            </aside>
+
+            <!-- CENTER PANEL: Form Canvas & Sections -->
+            <main class="us-fb-col" data-panel-role="canvas" data-mobile-hidden="false" aria-label="Form canvas and sections">
+                <div class="us-fb-col-head">
+                    <h2>Form Canvas &amp; Sections</h2>
+                    <p>Drag cards or use ↑ / ↓ controls to reorder fields. Click any field or document card to configure it.</p>
+                </div>
+
+                <!-- Form Metadata Header Strip -->
+                <div class="us-fb-form-settings-strip">
+                    <div class="us-fb-prop-group">
+                        <label for="usFbFormTitleInput">Form Display Title</label>
+                        <input id="usFbFormTitleInput" class="us-fb-input" type="text" maxlength="120" value="<%= formRecord.formTitle %>">
+                    </div>
+                    <div class="us-fb-prop-group">
+                        <label for="usFbCategoryInput">Service Category</label>
+                        <select id="usFbCategoryInput" class="us-fb-select">
+                            <% categories.forEach(function(cat) { %>
+                                <option value="<%= cat %>" <%= formRecord.categoryName === cat ? 'selected' : '' %>><%= cat %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div class="us-fb-prop-group">
+                        <label for="usFbModeInput">Processing Mode</label>
+                        <select id="usFbModeInput" class="us-fb-select">
+                            <% Object.keys(processingModes).forEach(function(modeKey) { %>
+                                <option value="<%= modeKey %>" <%= formRecord.processingMode === modeKey ? 'selected' : '' %>><%= modeKey %> — <%= processingModes[modeKey].badgeLabel %></option>
+                            <% }); %>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 2: Applicant Details Section -->
+                <section class="us-fb-canvas-section" aria-labelledby="usFbStep2Heading">
+                    <div class="us-fb-canvas-section-head">
+                        <div>
+                            <h3 id="usFbStep2Heading">Step 2 · Applicant Details</h3>
+                            <span>Standard identity, contact, and residential address fields</span>
+                        </div>
+                        <button type="button" class="us-fb-mini-btn" data-quick-add-step="2">+ Add Text Field</button>
+                    </div>
+                    <div class="us-fb-drop-zone" id="usFbDropStep2" data-drop-step="2"></div>
+                </section>
+
+                <!-- Step 3: Service Information Section -->
+                <section class="us-fb-canvas-section" aria-labelledby="usFbStep3Heading">
+                    <div class="us-fb-canvas-section-head">
+                        <div>
+                            <h3 id="usFbStep3Heading">Step 3 · Required Service Information</h3>
+                            <span>Service-specific inputs, choices, conditional fields, and declarations</span>
+                        </div>
+                        <button type="button" class="us-fb-mini-btn" data-quick-add-step="3">+ Add Conditional Field</button>
+                    </div>
+                    <div class="us-fb-drop-zone" id="usFbDropStep3" data-drop-step="3"></div>
+                </section>
+
+                <!-- Step 4: Document Requirements Section -->
+                <section class="us-fb-canvas-section" aria-labelledby="usFbDocsHeading">
+                    <div class="us-fb-canvas-section-head">
+                        <div>
+                            <h3 id="usFbDocsHeading">Step 4 · Document Requirements Configuration</h3>
+                            <span>Required/optional checklists, file formats, size/count caps, and conditional triggers</span>
+                        </div>
+                        <button type="button" class="us-fb-mini-btn is-primary" id="usFbAddDocumentBtn">+ Add Document Requirement</button>
+                    </div>
+                    <div class="us-fb-drop-zone" id="usFbDropDocs" data-drop-step="4"></div>
+                </section>
+            </main>
+
+            <!-- RIGHT PANEL: Selected Field / Document Configuration -->
+            <aside class="us-fb-col us-fb-col-sticky" data-panel-role="config" data-mobile-hidden="true" aria-label="Selected field or document configuration">
+                <div class="us-fb-col-head">
+                    <h2 id="usFbInspectorHeading">Field Configuration</h2>
+                    <p id="usFbInspectorSub">Select a field or document card on the canvas to configure properties and rules.</p>
+                </div>
+                <div class="us-fb-col-body" id="usFbInspectorBody"></div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<!-- Modal: Version Management -->
+<div class="us-fb-modal-backdrop" id="usFbBuilderVersionsModal" role="dialog" aria-modal="true" aria-labelledby="usFbBuilderVersionsTitle" hidden>
+    <div class="us-fb-modal">
+        <div class="us-fb-modal-head">
+            <h3 id="usFbBuilderVersionsTitle">Form Version Management</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-builder-modal="usFbBuilderVersionsModal">Close</button>
+        </div>
+        <div class="us-fb-modal-body" id="usFbBuilderVersionsBody"></div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-close-builder-modal="usFbBuilderVersionsModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Safe Customer Form Preview -->
+<div class="us-fb-modal-backdrop" id="usFbBuilderPreviewModal" role="dialog" aria-modal="true" aria-labelledby="usFbBuilderPreviewTitle" hidden>
+    <div class="us-fb-modal">
+        <div class="us-fb-modal-head">
+            <h3 id="usFbBuilderPreviewTitle">Customer Form Preview</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-builder-modal="usFbBuilderPreviewModal">Close</button>
+        </div>
+        <div class="us-fb-modal-body" id="usFbBuilderPreviewBody"></div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-close-builder-modal="usFbBuilderPreviewModal">Close Preview</button>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="usAdminFormBuilderBootstrap"><%- builderBootstrapJson %></script>
+<script src="/static/core/js/admin-form-builder.js" defer></script>
+
+<%- include('../partials/footer') %>

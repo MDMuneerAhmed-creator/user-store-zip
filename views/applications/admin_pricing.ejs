@@ -1,0 +1,422 @@
+<%- include('../partials/header', { title: 'Stage 16C Admin Pricing & Status Preview | User Store', currentPath: '/preview/admin/pricing/', metaDescription: 'Development preview of User Store Stage 16C administrator service pricing, price version snapshots, and application status indicators.' }) %>
+<link rel="stylesheet" href="/static/core/css/applications.css">
+<link rel="stylesheet" href="/static/core/css/admin-form-builder.css">
+<link rel="stylesheet" href="/static/core/css/admin-pricing.css">
+
+<%
+  const initialPricingJson = JSON.stringify({
+    records: pricingRecords,
+    snapshots: snapshotDemos,
+    documentPackages: typeof documentPackages !== 'undefined' ? documentPackages : [],
+    statusCatalog,
+    statusOrder,
+  }).replace(/</g, '\\u003c');
+  const firstRecord = pricingRecords[0];
+  const fmtPaise = (paise) => {
+    const safe = Math.round(Number(paise) || 0);
+    const sign = safe < 0 ? '-' : '';
+    const abs = Math.abs(safe);
+    return `${sign}₹${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+  };
+%>
+
+<section class="us-app-preview-banner" role="region" aria-label="Development preview notice">
+    <div class="us-fb-container us-app-preview-banner-inner">
+        <span class="us-app-dev-pill">STAGE 16C PREVIEW</span>
+        <p>
+            <strong>Isolated Pricing &amp; Status Preview:</strong> Monetary math runs in integer paise using synthetic fixtures only. No real catalogue prices, Razorpay orders, or PostgreSQL records are modified.
+        </p>
+    </div>
+</section>
+
+<section class="us-page-header us-fb-page-header">
+    <div class="us-fb-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <a href="/preview/apply/">Stage 16A Customer Preview</a>
+            <span aria-hidden="true">/</span>
+            <a href="/preview/admin/forms/">Stage 16B Form Builder</a>
+            <span aria-hidden="true">/</span>
+            <span>Stage 16C Pricing &amp; Statuses</span>
+        </nav>
+
+        <div class="us-fb-header-row">
+            <div>
+                <div class="us-eyebrow">Stage 16C · Administrator Pricing Preview</div>
+                <h1 class="us-page-title">Service Pricing, Version Snapshots &amp; Statuses</h1>
+                <p class="us-page-subtitle">
+                    Configure illustrative government fees, User Store assistance fees, internal provider costs, gross margins, and price snapshots while verifying customer-facing breakdowns separately.
+                </p>
+            </div>
+            <div class="us-fb-header-actions">
+                <a class="us-btn us-btn-secondary" href="/preview/apply/">Customer Application Preview</a>
+                <a class="us-btn us-btn-secondary" href="/preview/admin/forms/">Form Builder Preview</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-fb-container">
+        <div id="usPricingToast" class="us-fb-notice-bar" role="status" aria-live="polite" hidden>
+            <span id="usPricingToastText"></span>
+            <button type="button" class="us-fb-mini-btn" id="usPricingResetAllBtn">Reset Synthetic Pricing Data</button>
+        </div>
+
+        <!-- 1. Service Catalogue Pricing Table & Filters -->
+        <div class="us-fb-panel">
+            <div class="us-fb-panel-header">
+                <div>
+                    <h2>Service Pricing Catalogue (Illustrative Synthetic Records)</h2>
+                    <p class="us-fb-panel-sub">Select any service below to edit internal costs, margins, optional charges, discounts, and customer-facing preview pricing.</p>
+                </div>
+                <span class="us-app-draft-badge us-tabular" id="usPricingCountLabel"><%= pricingRecords.length %> services shown</span>
+            </div>
+
+            <div class="us-pr-filters" role="search" aria-label="Search and filter service pricing">
+                <div class="us-fb-filter-field">
+                    <label for="usPricingSearchInput">Search Services</label>
+                    <input id="usPricingSearchInput"
+                           class="us-fb-input"
+                           type="search"
+                           placeholder="Search by service name or slug...">
+                </div>
+                <div class="us-fb-filter-field">
+                    <label for="usPricingCategoryFilter">Service Category</label>
+                    <select id="usPricingCategoryFilter" class="us-fb-select">
+                        <option value="ALL">All Categories</option>
+                        <% categories.forEach(function(cat) { %>
+                            <option value="<%= cat %>"><%= cat %></option>
+                        <% }); %>
+                    </select>
+                </div>
+                <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usPricingClearFiltersBtn">
+                    Clear Filters
+                </button>
+            </div>
+
+            <div class="us-fb-table-wrap">
+                <table class="us-fb-table" aria-label="Service pricing table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Category &amp; Availability</th>
+                            <th>Version &amp; Effective Date</th>
+                            <th>Customer Price (Illustrative)</th>
+                            <th>Internal Provider Cost</th>
+                            <th>Estimated Gross Margin</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usPricingTableBody">
+                        <% pricingRecords.forEach(function(rec) {
+                            const custTotal = rec.governmentFeePaise + rec.assistanceFeePaise + rec.tax.amountPaise;
+                            const margin = rec.assistanceFeePaise - rec.providerCostPaise;
+                        %>
+                            <tr data-pricing-row="<%= rec.slug %>" class="<%= rec.slug === firstRecord.slug ? 'is-selected' : '' %>">
+                                <td>
+                                    <div class="us-fb-form-title-cell">
+                                        <strong><%= rec.serviceName %></strong>
+                                        <span><code><%= rec.slug %></code></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div><%= rec.categoryName %></div>
+                                    <small class="us-app-req-tag"><%= rec.availabilityStatus %></small>
+                                </td>
+                                <td class="us-tabular">
+                                    <span class="us-fb-version-tag">v<%= rec.currentVersion %></span>
+                                    <div class="us-app-req-tag"><%= rec.effectiveDate %></div>
+                                </td>
+                                <td class="us-tabular"><strong><%= fmtPaise(custTotal) %></strong></td>
+                                <td class="us-tabular"><%= fmtPaise(rec.providerCostPaise) %></td>
+                                <td class="us-tabular"><strong><%= fmtPaise(margin) %></strong></td>
+                                <td>
+                                    <button type="button" class="us-fb-mini-btn is-primary" data-select-pricing="<%= rec.slug %>">
+                                        Configure
+                                    </button>
+                                </td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. Two-Column Pricing Configurator & Customer-Facing Preview -->
+        <div class="us-pr-workspace">
+            <div class="us-fb-panel us-pr-editor-panel">
+                <div class="us-fb-panel-header">
+                    <div>
+                        <span class="us-eyebrow">Internal Administration Configuration</span>
+                        <h2 id="usPrSelectedServiceTitle"><%= firstRecord.serviceName %></h2>
+                        <p class="us-fb-panel-sub" id="usPrSelectedServiceMeta">
+                            Active Version: v<%= firstRecord.currentVersion %> · Effective <%= firstRecord.effectiveDate %>
+                        </p>
+                    </div>
+                </div>
+
+                <form id="usPricingConfigForm" class="us-pr-form" novalidate>
+                    <div class="us-pr-grid">
+                        <div class="us-fb-filter-field">
+                            <label for="usPrGovFee">Government / Portal Fee (INR — Illustrative)</label>
+                            <input id="usPrGovFee" type="number" step="0.01" min="0" class="us-fb-input us-tabular" value="<%= (firstRecord.governmentFeePaise / 100).toFixed(2) %>">
+                            <small class="us-app-field-desc">Stored in integer paise. Illustrative placeholder; do not invent statutory fees.</small>
+                        </div>
+
+                        <div class="us-fb-filter-field">
+                            <label for="usPrAssistFee">User Store Assistance Fee (INR)</label>
+                            <input id="usPrAssistFee" type="number" step="0.01" min="0" class="us-fb-input us-tabular" value="<%= (firstRecord.assistanceFeePaise / 100).toFixed(2) %>">
+                            <small class="us-app-field-desc">Customer-facing service preparation charge.</small>
+                        </div>
+
+                        <div class="us-fb-filter-field us-pr-internal-field">
+                            <label for="usPrProviderCost">External Provider Cost (INR — Internal Only)</label>
+                            <input id="usPrProviderCost" type="number" step="0.01" min="0" class="us-fb-input us-tabular" value="<%= (firstRecord.providerCostPaise / 100).toFixed(2) %>">
+                            <small class="us-app-field-desc">Never shown on customer-facing review or checkout screens.</small>
+                        </div>
+
+                        <div class="us-fb-filter-field">
+                            <label for="usPrAvailability">Availability Status</label>
+                            <select id="usPrAvailability" class="us-fb-select">
+                                <option value="ACTIVE">ACTIVE — Available Online</option>
+                                <option value="PAUSED">PAUSED — Temporarily Paused</option>
+                                <option value="IN_PERSON_ONLY">IN_PERSON_ONLY — Disabled Online</option>
+                            </select>
+                        </div>
+
+                        <div class="us-fb-filter-field">
+                            <label for="usPrEffectiveDate">Effective Date</label>
+                            <input id="usPrEffectiveDate" type="date" class="us-fb-input" value="<%= firstRecord.effectiveDate %>">
+                        </div>
+
+                        <div class="us-fb-filter-field">
+                            <label for="usPrDiscountAmount">Illustrative Discount Amount (INR)</label>
+                            <input id="usPrDiscountAmount" type="number" step="0.01" min="0" class="us-fb-input us-tabular" value="<%= (firstRecord.discount.amountPaise / 100).toFixed(2) %>">
+                            <label class="us-pr-check-inline">
+                                <input id="usPrDiscountActive" type="checkbox">
+                                <span>Apply discount in preview</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Optional Additional Charges -->
+                    <div class="us-pr-subcard">
+                        <div class="us-pr-subcard-head">
+                            <h3>Optional Additional Charges</h3>
+                            <button type="button" class="us-fb-mini-btn" id="usPrAddOptionalBtn">+ Add Charge</button>
+                        </div>
+                        <div id="usPrOptionalList" class="us-pr-optional-list"></div>
+                    </div>
+
+                    <!-- Applicable Taxes Placeholder -->
+                    <div class="us-pr-subcard">
+                        <div class="us-pr-subcard-head">
+                            <h3>Applicable Taxes (Configurable Placeholder)</h3>
+                            <label class="us-pr-check-inline">
+                                <input id="usPrTaxEnabled" type="checkbox">
+                                <span>Include configured tax line in preview</span>
+                            </label>
+                        </div>
+                        <div class="us-pr-grid">
+                            <div class="us-fb-filter-field">
+                                <label for="usPrTaxLabel">Tax Line Label</label>
+                                <input id="usPrTaxLabel" type="text" class="us-fb-input" value="<%= firstRecord.tax.label %>">
+                            </div>
+                            <div class="us-fb-filter-field">
+                                <label for="usPrTaxAmount">Configured Tax Placeholder (INR)</label>
+                                <input id="usPrTaxAmount" type="number" step="0.01" min="0" class="us-fb-input us-tabular" value="<%= (firstRecord.tax.amountPaise / 100).toFixed(2) %>">
+                            </div>
+                        </div>
+                        <small class="us-app-field-desc">No official tax rates are invented here. Configure statutory GST/taxes only from verified rules in production.</small>
+                    </div>
+
+                    <!-- Internal Margin Box -->
+                    <div class="us-pr-margin-box" aria-live="polite">
+                        <div>
+                            <span>Estimated Gross Margin (Internal Only)</span>
+                            <strong class="us-tabular" id="usPrMarginValue">₹0.00 (0%)</strong>
+                        </div>
+                        <div>
+                            <span>Customer Base Payable (Illustrative)</span>
+                            <strong class="us-tabular" id="usPrCustomerTotalValue">₹0.00</strong>
+                        </div>
+                    </div>
+
+                    <div class="us-fb-filter-field">
+                        <label for="usPrChangeReason">Price Change Reason (Required to Simulate Publish)</label>
+                        <input id="usPrChangeReason"
+                               type="text"
+                               class="us-fb-input"
+                               maxlength="200"
+                               placeholder="e.g. Updated assistance preparation tariff for Q1 preview">
+                        <p class="us-app-field-error" id="usPrReasonError" hidden>Please enter a short price change reason before publishing.</p>
+                    </div>
+
+                    <div class="us-pr-actions-row">
+                        <button type="button" class="us-btn us-btn-primary" id="usPrPublishBtn">
+                            Save &amp; Publish New Price Version (Simulated)
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Price History -->
+                <div class="us-pr-history-block">
+                    <h3>Price Version History</h3>
+                    <div class="us-fb-table-wrap">
+                        <table class="us-fb-table" aria-label="Service price history">
+                            <thead>
+                                <tr>
+                                    <th>Version</th>
+                                    <th>Effective Date</th>
+                                    <th>Gov / Assist</th>
+                                    <th>Provider Cost (Internal)</th>
+                                    <th>Total / Margin</th>
+                                    <th>Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usPrHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Customer-Facing Preview (Zero Internal Provider Cost / Margin) -->
+            <aside class="us-pr-preview-col" aria-label="Customer-facing pricing preview">
+                <div class="us-fb-panel us-pr-sticky-preview">
+                    <span class="us-eyebrow">Customer-Facing Output Preview</span>
+                    <h2>What Customers See</h2>
+                    <p class="us-fb-panel-sub">
+                        Internal provider costs and gross margins are strictly excluded from this view.
+                    </p>
+
+                    <div class="us-app-pricing-card us-pr-customer-card" id="usPrCustomerPreviewCard">
+                        <div class="us-app-pricing-head">
+                            <h3 id="usPrPreviewServiceName"><%= firstRecord.serviceName %></h3>
+                            <span class="us-app-preview-tag">Illustrative Preview</span>
+                        </div>
+                        <dl class="us-app-pricing-rows">
+                            <div class="us-app-pricing-row">
+                                <dt>
+                                    <span>Government / Portal Fee</span>
+                                    <small id="usPrPreviewGovNote"><%= firstRecord.governmentFeeNote %></small>
+                                </dt>
+                                <dd class="us-tabular" id="usPrCustGov">₹0.00</dd>
+                            </div>
+                            <div class="us-app-pricing-row">
+                                <dt>
+                                    <span>User Store Assistance Fee</span>
+                                    <small>Form preparation &amp; checklist guidance</small>
+                                </dt>
+                                <dd class="us-tabular" id="usPrCustAssist">₹0.00</dd>
+                            </div>
+                            <div class="us-app-pricing-row" id="usPrCustOptRow" hidden>
+                                <dt>
+                                    <span>Optional Additional Services</span>
+                                    <small id="usPrCustOptLabels"></small>
+                                </dt>
+                                <dd class="us-tabular" id="usPrCustOpt">₹0.00</dd>
+                            </div>
+                            <div class="us-app-pricing-row is-discount" id="usPrCustDiscRow" hidden>
+                                <dt>
+                                    <span>Discounts</span>
+                                    <small id="usPrCustDiscLabel"></small>
+                                </dt>
+                                <dd class="us-tabular" id="usPrCustDisc">-₹0.00</dd>
+                            </div>
+                            <div class="us-app-pricing-row" id="usPrCustTaxRow" hidden>
+                                <dt>
+                                    <span id="usPrCustTaxLabel">Applicable Taxes</span>
+                                    <small>Configured placeholder</small>
+                                </dt>
+                                <dd class="us-tabular" id="usPrCustTax">₹0.00</dd>
+                            </div>
+                            <div class="us-app-pricing-total">
+                                <dt>Total Payable (Illustrative)</dt>
+                                <dd class="us-tabular" id="usPrCustTotal">₹0.00</dd>
+                            </div>
+                        </dl>
+                        <p class="us-app-pricing-disclaimer">
+                            Illustrative preview pricing only. Production totals are calculated and locked server-side from PostgreSQL.
+                        </p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- 3. Price Version & Snapshot Demonstration -->
+        <div class="us-fb-panel">
+            <div class="us-fb-panel-header">
+                <div>
+                    <span class="us-eyebrow">Quotation Immutability &amp; Expiry</span>
+                    <h2>Price Version &amp; Snapshot Demonstration</h2>
+                    <p class="us-fb-panel-sub">
+                        Publish a price update above for <strong>Income Certificate Application</strong> to watch existing submitted applications keep their locked quote while new applications adopt the latest price and expired quotes prompt recalculation.
+                    </p>
+                </div>
+            </div>
+
+            <div class="us-pr-snapshot-grid" id="usPrSnapshotGrid"></div>
+        </div>
+
+        <!-- 4. Reusable Application Status Interface (All 12 States) -->
+        <div class="us-fb-panel">
+            <div class="us-fb-panel-header">
+                <div>
+                    <span class="us-eyebrow">Lifecycle Status System</span>
+                    <h2>Application Status Indicators (12 States)</h2>
+                    <p class="us-fb-panel-sub">
+                        Reusable status indicators shared across customer review, checkout preview, and administration screens.
+                    </p>
+                </div>
+            </div>
+
+            <div class="us-pr-distinction-callout" role="note">
+                <div>
+                    <strong>Applied vs. Completed Distinction</strong>
+                    <p>
+                        <strong>Applied</strong> means User Store has submitted the application to the official portal or authority desk and it is awaiting external authority processing.
+                        <strong>Completed</strong> means the final certificate, card, or deliverable has been issued and handed over to the customer.
+                    </p>
+                </div>
+            </div>
+
+            <div class="us-pr-status-grid">
+                <% statusOrder.forEach(function(code) {
+                    const meta = statusCatalog[code];
+                %>
+                    <article class="us-pr-status-card">
+                        <%- include('./components/status_indicator', { statusMeta: meta, detailed: true, roleAudience: 'customer' }) %>
+                        <p class="us-pr-status-admin-note"><strong>Admin note:</strong> <%= meta.adminNote %></p>
+                    </article>
+                <% }); %>
+            </div>
+        </div>
+
+        <!-- 5. Stage 16F Frontend Structure: Administrator Document Review & Official Acknowledgement Queue -->
+        <%- include('./components/admin_document_review') %>
+    </div>
+</section>
+
+<!-- Modal: Save & Publish Price Confirmation -->
+<div class="us-fb-modal-backdrop" id="usPrConfirmModal" role="dialog" aria-modal="true" aria-labelledby="usPrConfirmModalTitle" hidden>
+    <div class="us-fb-modal is-narrow">
+        <div class="us-fb-modal-head">
+            <h3 id="usPrConfirmModalTitle">Confirm Simulated Price Publish</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-pr-modal="usPrConfirmModal" aria-label="Close confirmation">Close</button>
+        </div>
+        <div class="us-fb-modal-body">
+            <p id="usPrConfirmModalSummary"></p>
+        </div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-close-pr-modal="usPrConfirmModal">Cancel</button>
+            <button type="button" class="us-btn us-btn-primary us-btn-sm" id="usPrConfirmPublishBtn">Publish New Version (Preview)</button>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="usAdminPricingData"><%- initialPricingJson %></script>
+<script src="/static/core/js/admin-pricing.js" defer></script>
+
+<%- include('../partials/footer') %>

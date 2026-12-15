@@ -1,0 +1,153 @@
+<!-- Stage 16C/16F Frontend Structure: Administrator Document Verification & Official Acknowledgement Queue -->
+<div class="us-fb-panel" id="usAdminDocumentQueuePanel">
+    <div class="us-fb-panel-header">
+        <div>
+            <span class="us-eyebrow">Stage 16F Frontend Contract · Synthetic Document Metadata</span>
+            <h2>Administrator Customer Document Review &amp; Acknowledgement Queue</h2>
+            <p class="us-fb-panel-sub">
+                Prepared frontend structure for secure administrator viewing, downloading, document verification, replacement requests, and official acknowledgement uploads. Actual object storage, RBAC access control, and malware scanning run in Stage 16F.
+            </p>
+        </div>
+        <span class="us-app-doc-badge is-conditional">Synthetic metadata only · Zero storage</span>
+    </div>
+
+    <div class="us-admin-doc-layout">
+        <aside class="us-admin-doc-sidebar" aria-label="Synthetic application document packages">
+            <h3>Submitted Applications (Preview)</h3>
+            <div class="us-admin-doc-app-list" id="usAdminDocAppList"></div>
+        </aside>
+
+        <div class="us-admin-doc-detail" id="usAdminDocDetail">
+            <div class="us-admin-doc-head">
+                <div>
+                    <span class="us-eyebrow" id="usAdminDocSelectedAppMeta">—</span>
+                    <h3 id="usAdminDocSelectedAppTitle">—</h3>
+                </div>
+                <div class="us-admin-doc-consent-pill" id="usAdminDocConsentBadge">
+                    Authorized Manual Processing Consent: Confirmed
+                </div>
+            </div>
+
+            <div class="us-app-info-callout" role="note">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <div>
+                    <strong>Stage 16F Security Boundary (Preview Placeholder)</strong>
+                    <p>
+                        Secure document view/download endpoints use RBAC-protected signed URLs and server-side malware scan gates in Stage 16F. No real customer files are transmitted or stored in this preview.
+                    </p>
+                </div>
+            </div>
+
+            <div class="us-admin-doc-items" id="usAdminDocItemsList"></div>
+
+            <!-- Official Acknowledgement Upload Structure -->
+            <div class="us-pr-subcard us-admin-ack-card" id="usAdminAckCard">
+                <div class="us-pr-subcard-head">
+                    <div>
+                        <span class="us-eyebrow">Official Authority Receipt</span>
+                        <h3>Official Acknowledgement Upload (Preview)</h3>
+                    </div>
+                    <span class="us-doc-verify-pill is-pending" id="usAdminAckStatusPill">Not Uploaded</span>
+                </div>
+                <p class="us-app-field-desc" id="usAdminAckCurrentSummary">
+                    Attach the official government or portal acknowledgement PDF/receipt once the application has been filed.
+                </p>
+
+                <div class="us-pr-grid">
+                    <div class="us-fb-filter-field">
+                        <label for="usAdminAckRefInput">Official Acknowledgement Reference</label>
+                        <input id="usAdminAckRefInput" type="text" class="us-fb-input" maxlength="100" placeholder="e.g. EDIST-ACK-2026-009841 (Synthetic)">
+                    </div>
+                    <div class="us-fb-filter-field">
+                        <label for="usAdminAckPortalInput">Issuing Authority / Portal</label>
+                        <input id="usAdminAckPortalInput" type="text" class="us-fb-input" maxlength="120" placeholder="e.g. Assam e-District (Synthetic)">
+                    </div>
+                </div>
+
+                <div class="us-admin-ack-actions">
+                    <input type="file" id="usAdminAckFileInput" class="us-sr-only" accept=".pdf,.jpg,.jpeg,.png">
+                    <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usAdminAckChooseFileBtn">
+                        Choose Acknowledgement File
+                    </button>
+                    <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usAdminAckUseSampleBtn">
+                        Use Synthetic Acknowledgement Sample
+                    </button>
+                    <button type="button" class="us-btn us-btn-primary us-btn-sm" id="usAdminAckSaveBtn">
+                        Stage Official Acknowledgement (Preview)
+                    </button>
+                    <button type="button" class="us-app-file-remove" id="usAdminAckRemoveBtn" hidden>
+                        Remove
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Admin Secure Document View Preview -->
+<div class="us-fb-modal-backdrop" id="usAdminDocViewModal" role="dialog" aria-modal="true" aria-labelledby="usAdminDocViewTitle" hidden>
+    <div class="us-fb-modal">
+        <div class="us-fb-modal-head">
+            <div>
+                <span class="us-eyebrow">Stage 16F Secure Viewer Structure</span>
+                <h3 id="usAdminDocViewTitle">Secure Document Viewer (Preview)</h3>
+            </div>
+            <button type="button" class="us-fb-mini-btn" data-close-pr-modal="usAdminDocViewModal" aria-label="Close document viewer">Close</button>
+        </div>
+        <div class="us-fb-modal-body">
+            <div class="us-doc-preview-sheet">
+                <div class="us-doc-preview-watermark">SYNTHETIC ADMIN SECURE VIEWER PREVIEW · STAGE 16F RBAC &amp; SCAN REQUIRED</div>
+                <dl class="us-app-review-grid">
+                    <div>
+                        <dt>Application &amp; Document</dt>
+                        <dd id="usAdminViewDocName">—</dd>
+                    </div>
+                    <div>
+                        <dt>Verification Status</dt>
+                        <dd id="usAdminViewDocStatus">—</dd>
+                    </div>
+                    <div>
+                        <dt>File Metadata</dt>
+                        <dd id="usAdminViewFileMeta">—</dd>
+                    </div>
+                    <div>
+                        <dt>Malware Scan Gate</dt>
+                        <dd id="usAdminViewScanGate">—</dd>
+                    </div>
+                </dl>
+                <p class="us-doc-preview-summary">
+                    <strong>Planned Secure Endpoint:</strong> <code id="usAdminViewEndpoint"></code>
+                </p>
+                <p class="us-doc-preview-security-note" id="usAdminViewOperatorNote"></p>
+            </div>
+        </div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-primary us-btn-sm" data-close-pr-modal="usAdminDocViewModal">Close Viewer</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Request Replacement Reason -->
+<div class="us-fb-modal-backdrop" id="usAdminReplaceModal" role="dialog" aria-modal="true" aria-labelledby="usAdminReplaceTitle" hidden>
+    <div class="us-fb-modal is-narrow">
+        <div class="us-fb-modal-head">
+            <h3 id="usAdminReplaceTitle">Request Document Replacement (Preview)</h3>
+            <button type="button" class="us-fb-mini-btn" data-close-pr-modal="usAdminReplaceModal" aria-label="Close replacement dialog">Close</button>
+        </div>
+        <div class="us-fb-modal-body">
+            <p class="us-app-field-desc" id="usAdminReplaceDocLabel"></p>
+            <div class="us-fb-filter-field">
+                <label for="usAdminReplaceReasonInput">Reason Shown to Customer</label>
+                <input id="usAdminReplaceReasonInput" type="text" class="us-fb-input" maxlength="200" placeholder="e.g. Document text blurry; please re-upload full-page scan.">
+                <p class="us-app-field-error" id="usAdminReplaceReasonError" hidden>Please enter a brief replacement instruction for the customer.</p>
+            </div>
+        </div>
+        <div class="us-fb-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-close-pr-modal="usAdminReplaceModal">Cancel</button>
+            <button type="button" class="us-btn us-btn-primary us-btn-sm" id="usAdminConfirmReplaceBtn">Mark Replacement Requested</button>
+        </div>
+    </div>
+</div>

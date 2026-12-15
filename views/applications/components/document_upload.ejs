@@ -1,0 +1,159 @@
+<%
+  const docsList = Array.isArray(documents) ? documents : [];
+%>
+<div class="us-app-docs-section">
+    <div class="us-app-info-callout" role="note">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <div>
+            <strong>Preview-Only Document Interface (Zero Upload / Transmission)</strong>
+            <p>
+                This component demonstrates drag-and-drop selection, format/size guidance, upload progress bars, verification status tags, and conditional document checklists. No files are uploaded, stored, or transmitted. Actual document storage, access control, and malware scanning will be implemented in Stage 16F.
+            </p>
+        </div>
+    </div>
+
+    <% if (docsList.length === 0) { %>
+        <div class="us-app-empty-docs">
+            <strong>No online document uploads apply to this service</strong>
+            <p>Online submission is not available for this service type. Please follow the in-person guidance shown on Step 1.</p>
+        </div>
+    <% } else { %>
+        <div class="us-app-doc-checklist-bar">
+            <span class="us-app-doc-counter us-tabular" id="usAppDocChecklistSummary">
+                0 of <%= docsList.length %> documents staged
+            </span>
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usAppAttachSyntheticDocsBtn">
+                Stage Synthetic Sample Files
+            </button>
+        </div>
+
+        <div class="us-app-doc-list" id="usAppDocumentList">
+            <% docsList.forEach(function(doc) {
+                const isCond = Boolean(doc.condition);
+                const cField = doc.condition ? doc.condition.field : '';
+                const cEquals = doc.condition && typeof doc.condition.equals === 'string' ? doc.condition.equals : '';
+                const cIn = doc.condition && Array.isArray(doc.condition.in) ? doc.condition.in.join(',') : '';
+            %>
+                <article class="us-app-doc-card <%= isCond ? 'is-conditional' : '' %>"
+                         data-doc-card="<%= doc.id %>"
+                         data-doc-title="<%= doc.title %>"
+                         data-doc-required="<%= doc.required ? 'true' : 'false' %>"
+                         data-doc-allowed-formats="<%= doc.allowedFormats %>"
+                         data-doc-max-size="<%= doc.maxSizeLabel %>"
+                         data-default-verification-status="<%= doc.defaultVerificationStatus || 'PENDING_VERIFICATION' %>"
+                         data-verification-note="<%= doc.verificationNote || '' %>"
+                         <% if (doc.syntheticSampleFile) { %>
+                         data-sample-name="<%= doc.syntheticSampleFile.name %>"
+                         data-sample-size="<%= doc.syntheticSampleFile.sizeLabel %>"
+                         data-sample-mime="<%= doc.syntheticSampleFile.mimeLabel || '' %>"
+                         data-sample-summary="<%= doc.syntheticSampleFile.previewSummary || '' %>"
+                         <% } %>
+                         <% if (isCond) { %>
+                         data-depends-on="<%= cField %>"
+                         <% if (cEquals) { %>data-depends-equals="<%= cEquals %>"<% } %>
+                         <% if (cIn) { %>data-depends-in="<%= cIn %>"<% } %>
+                         <% } %>>
+                    <div class="us-app-doc-card-head">
+                        <div>
+                            <div class="us-app-doc-title-row">
+                                <h4><%= doc.title %></h4>
+                                <span class="us-app-doc-badge <%= doc.required ? 'is-required' : 'is-optional' %>">
+                                    <%= doc.required ? 'Mandatory' : 'Optional' %>
+                                </span>
+                                <% if (isCond) { %>
+                                    <span class="us-app-doc-badge is-conditional">Conditional Requirement</span>
+                                <% } %>
+                                <span class="us-doc-verify-pill is-missing" data-doc-status-badge>
+                                    Not Uploaded
+                                </span>
+                            </div>
+                            <p class="us-app-doc-desc"><%= doc.description %></p>
+                            <p class="us-app-doc-formats">
+                                Allowed formats: <strong><%= doc.allowedFormats %></strong> · <%= doc.maxSizeLabel %>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="us-app-dropzone" data-dropzone="<%= doc.id %>" tabindex="0" role="region" aria-label="Upload preview area for <%= doc.title %>">
+                        <input type="file"
+                               class="us-sr-only"
+                               id="usDocFileInput_<%= doc.id %>"
+                               data-doc-file-input="<%= doc.id %>"
+                               accept=".pdf,.jpg,.jpeg,.png">
+                        <div class="us-app-dropzone-idle" data-doc-idle>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round"/>
+                                <line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="us-app-dropzone-copy">
+                                <strong>Drag &amp; drop a file here for UI preview</strong>
+                                <span>or pick a local sample / synthetic file without uploading</span>
+                            </div>
+                            <div class="us-app-dropzone-actions">
+                                <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-doc-browse="<%= doc.id %>">
+                                    Choose File
+                                </button>
+                                <% if (doc.syntheticSampleFile) { %>
+                                    <button type="button" class="us-btn us-btn-secondary us-btn-sm" data-doc-use-sample="<%= doc.id %>">
+                                        Use Synthetic Sample
+                                    </button>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <div class="us-app-dropzone-progress" data-doc-progress hidden>
+                            <div class="us-app-progress-row">
+                                <span data-doc-progress-label>Simulating preview staging...</span>
+                                <span class="us-tabular" data-doc-progress-pct>0%</span>
+                            </div>
+                            <div class="us-app-progress-bar">
+                                <div class="us-app-progress-bar-inner" data-doc-progress-fill style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="us-app-file-staged" data-doc-staged hidden>
+                            <div class="us-app-file-meta">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14 2 14 8 20 8"></polyline>
+                                </svg>
+                                <div>
+                                    <strong data-doc-file-name>sample.pdf</strong>
+                                    <span class="us-tabular" data-doc-file-size>0 KB · Staged locally (preview only)</span>
+                                </div>
+                            </div>
+                            <div class="us-app-file-actions">
+                                <button type="button"
+                                        class="us-btn us-btn-secondary us-btn-sm"
+                                        data-doc-preview="<%= doc.id %>"
+                                        aria-label="Preview metadata for <%= doc.title %>">
+                                    Preview
+                                </button>
+                                <button type="button"
+                                        class="us-btn us-btn-secondary us-btn-sm"
+                                        data-doc-browse="<%= doc.id %>"
+                                        aria-label="Replace file for <%= doc.title %>">
+                                    Replace
+                                </button>
+                                <button type="button"
+                                        class="us-app-file-remove"
+                                        data-doc-remove="<%= doc.id %>"
+                                        aria-label="Remove staged file for <%= doc.title %>">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="us-app-field-error" data-doc-error role="alert" hidden>
+                        Please select a file or use a synthetic sample for this mandatory requirement.
+                    </p>
+                </article>
+            <% }); %>
+        </div>
+    <% } %>
+</div>

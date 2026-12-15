@@ -1,6 +1,51 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Administrator sessions | User Store</title><link rel="stylesheet" href="/static/core/css/admin.css"></head>
-<body class="admin-body admin-dashboard"><header class="admin-topbar"><a href="/admin/" class="admin-brand"><img src="/static/core/images/user-store-logo.jpeg" alt="" width="42" height="42"><span>User Store <small>Administrator Portal</small></span></a><a class="admin-secondary" href="/admin/">Return to dashboard</a></header>
-<main class="admin-content"><p class="admin-eyebrow">Security</p><h1>Administrator sessions</h1><p class="admin-muted">Session details show an approximate browser and device only. Recent MFA is required for session management.</p>
-<ul class="admin-session-list"><% sessions.forEach((session) => { %><li><strong><%= session.device %><%= session.current ? ' · This session' : '' %></strong><span>Started: <time datetime="<%= session.createdAt.toISOString() %>"><%= session.createdAt.toLocaleString() %></time></span><span>Last activity: <time datetime="<%= session.lastActivityAt.toISOString() %>"><%= session.lastActivityAt.toLocaleString() %></time></span><span>Expires: <time datetime="<%= session.expiresAt.toISOString() %>"><%= session.expiresAt.toLocaleString() %></time></span><form method="post" action="/admin/sessions/<%= session.id %>/revoke/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="admin-secondary" type="submit">Revoke session</button></form></li><% }); %></ul>
-<% if (sessions.some((session) => !session.current)) { %><form method="post" action="/admin/sessions/revoke-others/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="admin-secondary" type="submit">Revoke all other sessions</button></form><% } %></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F4ED">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Administrator sessions | User Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/core/css/admin.css">
+</head>
+<body class="admin-body admin-dashboard">
+  <header class="admin-topbar">
+    <a href="/admin/" class="admin-brand">
+      <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="42" height="42">
+      <span>User Store<span class="admin-brand-dot" aria-hidden="true">.</span> <small>Administrator Portal</small></span>
+    </a>
+    <div class="admin-topbar-actions">
+      <a class="admin-back-link" href="/"><span aria-hidden="true">←</span> Back to User Store</a>
+      <a class="admin-secondary" href="/admin/">Return to dashboard</a>
+    </div>
+  </header>
+  <main class="admin-content">
+    <p class="admin-eyebrow">Security</p>
+    <h1>Administrator sessions</h1>
+    <p class="admin-muted">Session details show an approximate browser and device only. Recent MFA is required for session management.</p>
+    <ul class="admin-session-list">
+      <% sessions.forEach((session) => { %>
+        <li>
+          <strong><%= session.device %><%= session.current ? ' · This session' : '' %></strong>
+          <span>Started: <time datetime="<%= session.createdAt.toISOString() %>"><%= session.createdAt.toLocaleString() %></time></span>
+          <span>Last activity: <time datetime="<%= session.lastActivityAt.toISOString() %>"><%= session.lastActivityAt.toLocaleString() %></time></span>
+          <span>Expires: <time datetime="<%= session.expiresAt.toISOString() %>"><%= session.expiresAt.toLocaleString() %></time></span>
+          <form method="post" action="/admin/sessions/<%= session.id %>/revoke/">
+            <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+            <button class="admin-secondary" type="submit">Revoke session</button>
+          </form>
+        </li>
+      <% }); %>
+    </ul>
+    <% if (sessions.some((session) => !session.current)) { %>
+      <form method="post" action="/admin/sessions/revoke-others/">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <button class="admin-secondary" type="submit">Revoke all other sessions</button>
+      </form>
+    <% } %>
+  </main>
+</body>
+</html>

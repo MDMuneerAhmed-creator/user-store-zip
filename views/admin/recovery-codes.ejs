@@ -1,1 +1,39 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Recovery codes | User Store</title><link rel="stylesheet" href="/static/core/css/admin.css"></head><body class="admin-body"><main class="admin-card admin-card-wide"><p class="admin-eyebrow">Store securely</p><h1>New recovery codes</h1><p class="admin-alert" role="alert">These codes are shown once. Previous unused codes are invalid now. Save them in an approved secure vault.</p><ol class="admin-code-list"><% recoveryCodes.forEach((code) => { %><li><code><%= code %></code></li><% }); %></ol><a class="admin-primary admin-link-button" href="/admin/">Return to administrator portal</a></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F4ED">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Recovery codes | User Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/core/css/admin.css">
+</head>
+<body class="admin-body admin-auth-page">
+  <div class="admin-auth-shell admin-auth-shell-wide">
+    <main class="admin-card" aria-labelledby="recovery-title">
+      <div class="admin-brand-lockup">
+        <img class="admin-logo" src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="60" height="60">
+        <span class="admin-brand-wordmark">User Store<span class="admin-brand-dot" aria-hidden="true">.</span></span>
+      </div>
+      <p class="admin-eyebrow">Account recovery · Store securely</p>
+      <h1 id="recovery-title">New recovery codes</h1>
+      <div class="admin-alert admin-unavailable" role="alert">
+        <strong>Save these codes now</strong>
+        <span>These codes are shown once. Previous unused codes are invalid now. Save them in an approved secure vault.</span>
+      </div>
+      <ol class="admin-code-list">
+        <% recoveryCodes.forEach((code) => { %>
+          <li><code><%= code %></code></li>
+        <% }); %>
+      </ol>
+      <a class="admin-primary admin-link-button" href="/admin/">Return to administrator portal</a>
+    </main>
+    <nav class="admin-back-nav" aria-label="Return to storefront">
+      <a class="admin-back-link" href="/"><span aria-hidden="true">←</span> Back to User Store</a>
+    </nav>
+  </div>
+</body>
+</html>

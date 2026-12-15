@@ -1,5 +1,46 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Set up administrator MFA | User Store</title><link rel="stylesheet" href="/static/core/css/admin.css"></head>
-<body class="admin-body"><main class="admin-card admin-card-wide" aria-labelledby="enroll-title"><img class="admin-logo" src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="64" height="64"><p class="admin-eyebrow">Account security</p><h1 id="enroll-title">Authenticator setup</h1><p class="admin-muted">Scan this QR code in an authenticator app, or enter the setup key manually. The key is shown only in this protected session.</p>
-<% if (error) { %><div class="admin-alert" role="alert"><%= error %></div><% } %><img class="admin-qr" src="<%= qrDataUrl %>" alt="Authenticator setup QR code"><label for="secret">Manual setup key</label><code id="secret" class="admin-secret"><%= secret %></code>
-<form method="post" action="/admin/mfa/enroll/verify/" autocomplete="off"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><label for="code">Six-digit authenticator code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button class="admin-primary" type="submit">Verify and Enable MFA</button></form></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F4ED">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Set up administrator MFA | User Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/core/css/admin.css">
+</head>
+<body class="admin-body admin-auth-page">
+  <div class="admin-auth-shell admin-auth-shell-wide">
+    <main class="admin-card" aria-labelledby="enroll-title">
+      <div class="admin-brand-lockup">
+        <img class="admin-logo" src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="60" height="60">
+        <span class="admin-brand-wordmark">User Store<span class="admin-brand-dot" aria-hidden="true">.</span></span>
+      </div>
+      <p class="admin-eyebrow">Account security · MFA enrollment</p>
+      <h1 id="enroll-title">Authenticator setup</h1>
+      <p class="admin-muted">Scan this QR code in an authenticator app, or enter the setup key manually. The key is shown only in this protected session.</p>
+      <% if (error) { %><div class="admin-alert" role="alert"><%= error %></div><% } %>
+      <img class="admin-qr" src="<%= qrDataUrl %>" alt="Authenticator setup QR code">
+      <div class="admin-secret-wrap">
+        <label for="secret">Manual setup key</label>
+        <code id="secret" class="admin-secret"><%= secret %></code>
+      </div>
+      <form method="post" action="/admin/mfa/enroll/verify/" autocomplete="off">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <div class="admin-field-group">
+          <label for="code">Six-digit authenticator code</label>
+          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+        </div>
+        <button class="admin-primary" type="submit">Verify and Enable MFA</button>
+      </form>
+      <p class="admin-access-notice">Administrator-only access. Store generated recovery codes securely after enrollment completes.</p>
+    </main>
+    <nav class="admin-back-nav" aria-label="Return to storefront">
+      <a class="admin-back-link" href="/"><span aria-hidden="true">←</span> Back to User Store</a>
+    </nav>
+  </div>
+  <script src="/static/core/js/admin-auth.js" defer></script>
+</body>
+</html>

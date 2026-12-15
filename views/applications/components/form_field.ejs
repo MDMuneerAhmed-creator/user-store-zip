@@ -1,0 +1,295 @@
+<%
+  const f = field;
+  const isConditional = Boolean(f.condition);
+  const condField = f.condition ? f.condition.field : '';
+  const condEquals = f.condition && typeof f.condition.equals === 'string' ? f.condition.equals : '';
+  const condIn = f.condition && Array.isArray(f.condition.in) ? f.condition.in.join(',') : '';
+  const condChecked = f.condition && typeof f.condition.checked === 'boolean' ? String(f.condition.checked) : '';
+  const isWide = Boolean(f.fullWidth) || ['section_heading', 'info_message', 'textarea', 'radio', 'checkbox', 'address', 'file', 'consent'].includes(f.type);
+  const fieldId = `usField_${f.id}`;
+  const errorId = `${fieldId}_err`;
+  const helpId = `${fieldId}_help`;
+%>
+<div class="us-app-field-wrap <%= isWide ? 'is-wide' : '' %> <%= isConditional ? 'is-conditional' : '' %>"
+     data-field-container="<%= f.name %>"
+     data-field-type="<%= f.type %>"
+     data-field-label="<%= f.label %>"
+     data-field-step="<%= f.step %>"
+     <% if (isConditional) { %>
+     data-depends-on="<%= condField %>"
+     <% if (condEquals) { %>data-depends-equals="<%= condEquals %>"<% } %>
+     <% if (condIn) { %>data-depends-in="<%= condIn %>"<% } %>
+     <% if (condChecked) { %>data-depends-checked="<%= condChecked %>"<% } %>
+     <% } %>>
+
+    <% if (f.type === 'section_heading') { %>
+        <div class="us-app-form-section-head">
+            <h3><%= f.label %></h3>
+            <% if (f.description) { %><p><%= f.description %></p><% } %>
+        </div>
+
+    <% } else if (f.type === 'info_message') { %>
+        <div class="us-app-info-callout" role="note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4M12 8h.01" stroke-linecap="round"></path>
+            </svg>
+            <div>
+                <strong><%= f.label %></strong>
+                <% if (f.description) { %><p><%= f.description %></p><% } %>
+            </div>
+        </div>
+
+    <% } else if (f.type === 'address') { %>
+        <fieldset class="us-app-address-fieldset" data-address-group="<%= f.name %>">
+            <legend class="us-app-label">
+                <span><%= f.label %></span>
+                <% if (f.required) { %>
+                    <span class="us-app-req-mark" aria-hidden="true">*</span>
+                    <span class="us-app-req-tag">(Required)</span>
+                <% } else { %>
+                    <span class="us-app-opt-tag">(Optional)</span>
+                <% } %>
+            </legend>
+            <% if (f.description) { %><p class="us-app-field-desc"><%= f.description %></p><% } %>
+            <div class="us-app-address-grid">
+                <div class="us-app-subfield is-wide">
+                    <label class="us-app-sublabel" for="<%= fieldId %>_line1">House / Street / Ward <span class="us-app-req-mark" aria-hidden="true">*</span></label>
+                    <input class="us-app-input"
+                           id="<%= fieldId %>_line1"
+                           name="<%= f.name %>.line1"
+                           type="text"
+                           maxlength="140"
+                           placeholder="e.g. House 14, Station Road"
+                           data-input-for="<%= f.name %>.line1"
+                           <%= f.required ? 'required aria-required="true"' : '' %>>
+                </div>
+                <div class="us-app-subfield">
+                    <label class="us-app-sublabel" for="<%= fieldId %>_village">Village / Town <span class="us-app-req-mark" aria-hidden="true">*</span></label>
+                    <input class="us-app-input"
+                           id="<%= fieldId %>_village"
+                           name="<%= f.name %>.village"
+                           type="text"
+                           maxlength="100"
+                           placeholder="e.g. Nagaon"
+                           data-input-for="<%= f.name %>.village"
+                           <%= f.required ? 'required aria-required="true"' : '' %>>
+                </div>
+                <div class="us-app-subfield">
+                    <label class="us-app-sublabel" for="<%= fieldId %>_district">District <span class="us-app-req-mark" aria-hidden="true">*</span></label>
+                    <input class="us-app-input"
+                           id="<%= fieldId %>_district"
+                           name="<%= f.name %>.district"
+                           type="text"
+                           maxlength="100"
+                           placeholder="e.g. Nagaon"
+                           data-input-for="<%= f.name %>.district"
+                           <%= f.required ? 'required aria-required="true"' : '' %>>
+                </div>
+                <div class="us-app-subfield">
+                    <label class="us-app-sublabel" for="<%= fieldId %>_state">State <span class="us-app-req-mark" aria-hidden="true">*</span></label>
+                    <input class="us-app-input"
+                           id="<%= fieldId %>_state"
+                           name="<%= f.name %>.state"
+                           type="text"
+                           maxlength="80"
+                           value="Assam"
+                           data-input-for="<%= f.name %>.state"
+                           <%= f.required ? 'required aria-required="true"' : '' %>>
+                </div>
+                <div class="us-app-subfield">
+                    <label class="us-app-sublabel" for="<%= fieldId %>_pinCode">PIN Code <span class="us-app-req-mark" aria-hidden="true">*</span></label>
+                    <input class="us-app-input us-tabular"
+                           id="<%= fieldId %>_pinCode"
+                           name="<%= f.name %>.pinCode"
+                           type="text"
+                           inputmode="numeric"
+                           pattern="^[0-9]{6}$"
+                           maxlength="6"
+                           placeholder="6-digit PIN"
+                           data-input-for="<%= f.name %>.pinCode"
+                           <%= f.required ? 'required aria-required="true"' : '' %>>
+                </div>
+            </div>
+            <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please complete all required address fields.' %></p>
+        </fieldset>
+
+    <% } else if (f.type === 'radio') { %>
+        <fieldset class="us-app-choice-fieldset">
+            <legend class="us-app-label">
+                <span><%= f.label %></span>
+                <% if (f.required) { %>
+                    <span class="us-app-req-mark" aria-hidden="true">*</span>
+                    <span class="us-app-req-tag">(Required)</span>
+                <% } else { %>
+                    <span class="us-app-opt-tag">(Optional)</span>
+                <% } %>
+            </legend>
+            <% if (f.description) { %><p class="us-app-field-desc" id="<%= helpId %>"><%= f.description %></p><% } %>
+            <div class="us-app-radio-list" role="radiogroup">
+                <% (f.options || []).forEach(function(opt, idx) { %>
+                    <label class="us-app-choice-card" for="<%= fieldId %>_<%= idx %>">
+                        <input type="radio"
+                               id="<%= fieldId %>_<%= idx %>"
+                               name="<%= f.name %>"
+                               value="<%= opt.value %>"
+                               data-input-for="<%= f.name %>"
+                               <%= f.defaultValue === opt.value ? 'checked' : '' %>
+                               <%= f.required ? 'required' : '' %>>
+                        <span class="us-app-choice-body">
+                            <strong><%= opt.label %></strong>
+                            <% if (opt.hint) { %><small><%= opt.hint %></small><% } %>
+                        </span>
+                    </label>
+                <% }); %>
+            </div>
+            <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please select an option.' %></p>
+        </fieldset>
+
+    <% } else if (f.type === 'checkbox') { %>
+        <fieldset class="us-app-choice-fieldset">
+            <legend class="us-app-label">
+                <span><%= f.label %></span>
+                <% if (f.required) { %>
+                    <span class="us-app-req-mark" aria-hidden="true">*</span>
+                    <span class="us-app-req-tag">(Required)</span>
+                <% } else { %>
+                    <span class="us-app-opt-tag">(Optional)</span>
+                <% } %>
+            </legend>
+            <% if (f.description) { %><p class="us-app-field-desc" id="<%= helpId %>"><%= f.description %></p><% } %>
+            <div class="us-app-checkbox-list">
+                <% (f.options || []).forEach(function(opt, idx) { %>
+                    <label class="us-app-choice-card" for="<%= fieldId %>_<%= idx %>">
+                        <input type="checkbox"
+                               id="<%= fieldId %>_<%= idx %>"
+                               name="<%= f.name %>"
+                               value="<%= opt.value %>"
+                               data-input-for="<%= f.name %>"
+                               <%= Array.isArray(f.defaultValue) && f.defaultValue.includes(opt.value) ? 'checked' : '' %>>
+                        <span class="us-app-choice-body">
+                            <strong><%= opt.label %></strong>
+                            <% if (opt.hint) { %><small><%= opt.hint %></small><% } %>
+                        </span>
+                    </label>
+                <% }); %>
+            </div>
+            <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please select at least one option.' %></p>
+        </fieldset>
+
+    <% } else if (f.type === 'consent') { %>
+        <div class="us-app-consent-box">
+            <label class="us-app-consent-label" for="<%= fieldId %>">
+                <input type="checkbox"
+                       id="<%= fieldId %>"
+                       name="<%= f.name %>"
+                       value="accepted"
+                       data-input-for="<%= f.name %>"
+                       <%= f.required ? 'required aria-required="true"' : '' %>
+                       aria-describedby="<%= errorId %>">
+                <span>
+                    <%= f.label %>
+                    <% if (f.required) { %><span class="us-app-req-mark" aria-hidden="true">*</span><% } %>
+                </span>
+            </label>
+            <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please accept this declaration to continue.' %></p>
+        </div>
+
+    <% } else if (f.type === 'select') { %>
+        <label class="us-app-label" for="<%= fieldId %>">
+            <span><%= f.label %></span>
+            <% if (f.required) { %>
+                <span class="us-app-req-mark" aria-hidden="true">*</span>
+                <span class="us-app-req-tag">(Required)</span>
+            <% } else { %>
+                <span class="us-app-opt-tag">(Optional)</span>
+            <% } %>
+        </label>
+        <select class="us-app-select"
+                id="<%= fieldId %>"
+                name="<%= f.name %>"
+                data-input-for="<%= f.name %>"
+                <%= f.required ? 'required aria-required="true"' : '' %>
+                aria-describedby="<%= f.description ? helpId + ' ' : '' %><%= errorId %>">
+            <option value="">Select an option...</option>
+            <% (f.options || []).forEach(function(opt) { %>
+                <option value="<%= opt.value %>" <%= f.defaultValue === opt.value ? 'selected' : '' %>><%= opt.label %></option>
+            <% }); %>
+        </select>
+        <% if (f.description) { %><p class="us-app-field-desc" id="<%= helpId %>"><%= f.description %></p><% } %>
+        <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please select an option.' %></p>
+
+    <% } else if (f.type === 'textarea') { %>
+        <label class="us-app-label" for="<%= fieldId %>">
+            <span><%= f.label %></span>
+            <% if (f.required) { %>
+                <span class="us-app-req-mark" aria-hidden="true">*</span>
+                <span class="us-app-req-tag">(Required)</span>
+            <% } else { %>
+                <span class="us-app-opt-tag">(Optional)</span>
+            <% } %>
+        </label>
+        <textarea class="us-app-textarea"
+                  id="<%= fieldId %>"
+                  name="<%= f.name %>"
+                  rows="3"
+                  data-input-for="<%= f.name %>"
+                  <% if (f.placeholder) { %>placeholder="<%= f.placeholder %>"<% } %>
+                  <% if (f.maxLength) { %>maxlength="<%= f.maxLength %>"<% } %>
+                  <%= f.required ? 'required aria-required="true"' : '' %>
+                  aria-describedby="<%= f.description ? helpId + ' ' : '' %><%= errorId %>"><%= typeof f.defaultValue === 'string' ? f.defaultValue : '' %></textarea>
+        <% if (f.description) { %><p class="us-app-field-desc" id="<%= helpId %>"><%= f.description %></p><% } %>
+        <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please complete this field.' %></p>
+
+    <% } else if (f.type === 'file') { %>
+        <label class="us-app-label" for="<%= fieldId %>">
+            <span><%= f.label %></span>
+            <% if (f.required) { %>
+                <span class="us-app-req-mark" aria-hidden="true">*</span>
+                <span class="us-app-req-tag">(Required)</span>
+            <% } else { %>
+                <span class="us-app-opt-tag">(Optional)</span>
+            <% } %>
+        </label>
+        <div class="us-app-inline-file-box" data-inline-file-wrap="<%= f.name %>">
+            <input class="us-app-file-native"
+                   id="<%= fieldId %>"
+                   name="<%= f.name %>"
+                   type="file"
+                   data-input-for="<%= f.name %>"
+                   <% if (f.accept) { %>accept="<%= f.accept %>"<% } %>>
+            <span class="us-app-inline-file-note" data-inline-file-status>No preview file selected (files stay strictly in browser memory).</span>
+        </div>
+        <% if (f.description) { %><p class="us-app-field-desc" id="<%= helpId %>"><%= f.description %></p><% } %>
+        <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please attach a valid file.' %></p>
+
+    <% } else {
+        const htmlType = f.type === 'mobile' ? 'tel' : (f.type === 'email' ? 'email' : (f.type === 'number' ? 'number' : (f.type === 'date' ? 'date' : 'text')));
+    %>
+        <label class="us-app-label" for="<%= fieldId %>">
+            <span><%= f.label %></span>
+            <% if (f.required) { %>
+                <span class="us-app-req-mark" aria-hidden="true">*</span>
+                <span class="us-app-req-tag">(Required)</span>
+            <% } else { %>
+                <span class="us-app-opt-tag">(Optional)</span>
+            <% } %>
+        </label>
+        <input class="us-app-input <%= f.type === 'mobile' || f.type === 'number' || f.type === 'date' ? 'us-tabular' : '' %>"
+               id="<%= fieldId %>"
+               name="<%= f.name %>"
+               type="<%= htmlType %>"
+               data-input-for="<%= f.name %>"
+               <% if (f.type === 'mobile') { %>inputmode="tel" autocomplete="tel-national"<% } %>
+               <% if (f.placeholder) { %>placeholder="<%= f.placeholder %>"<% } %>
+               <% if (typeof f.min === 'number') { %>min="<%= f.min %>"<% } %>
+               <% if (typeof f.max === 'number') { %>max="<%= f.max %>"<% } %>
+               <% if (f.maxLength) { %>maxlength="<%= f.maxLength %>"<% } %>
+               <% if (f.pattern) { %>pattern="<%= f.pattern %>"<% } %>
+               <% if (typeof f.defaultValue === 'string') { %>value="<%= f.defaultValue %>"<% } %>
+               <%= f.required ? 'required aria-required="true"' : '' %>
+               aria-describedby="<%= f.description ? helpId + ' ' : '' %><%= errorId %>">
+        <% if (f.description) { %><p class="us-app-field-desc" id="<%= helpId %>"><%= f.description %></p><% } %>
+        <p class="us-app-field-error" id="<%= errorId %>" role="alert" hidden><%= f.validationMessage || 'Please enter a valid value.' %></p>
+    <% } %>
+</div>

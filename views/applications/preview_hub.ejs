@@ -1,0 +1,90 @@
+<%- include('../partials/header', { title: 'Stage 16A Application Preview | User Store', currentPath: '/preview/apply/', metaDescription: 'Development preview of User Store Stage 16A dynamic customer service application forms using synthetic fixtures.' }) %>
+<link rel="stylesheet" href="/static/core/css/applications.css">
+
+<section class="us-app-preview-banner" role="region" aria-label="Development preview notice">
+    <div class="us-container us-app-preview-banner-inner">
+        <span class="us-app-dev-pill">DEVELOPMENT PREVIEW</span>
+        <p>
+            Stage 16A frontend interface preview using <strong>isolated synthetic fixtures only</strong>. Not mounted on authenticated production routes; no database writes or real payments occur.
+        </p>
+    </div>
+</section>
+
+<section class="us-page-header us-app-header">
+    <div class="us-container">
+        <nav class="us-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <span aria-hidden="true">/</span>
+            <span>Stage 16A Application Preview</span>
+        </nav>
+        <div class="us-app-header-top">
+            <div>
+                <div class="us-eyebrow">Stage 16A · Frontend Interface Preview</div>
+                <h1 class="us-page-title">Customer Service Application Interface</h1>
+                <p class="us-page-subtitle">
+                    Explore the reusable multi-step service application form, conditional field logic, document staging UI, illustrative pricing breakdown, and all five processing mode representations.
+                </p>
+            </div>
+            <div class="us-app-toolbar-actions">
+                <a class="us-btn us-btn-secondary" href="/preview/admin/forms/">
+                    Stage 16B Form Builder →
+                </a>
+                <a class="us-btn us-btn-secondary" href="/preview/admin/pricing/">
+                    Stage 16C Pricing &amp; Statuses →
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="us-section">
+    <div class="us-container">
+        <div class="us-app-hub-grid">
+            <% services.forEach(function(svc) {
+                const modeMeta = processingModes[svc.processingMode];
+            %>
+                <article class="us-app-hub-card">
+                    <div class="us-app-hub-card-top">
+                        <span class="us-csc-icon-tile" aria-hidden="true">
+                            <%- include('../services/_csc_icon', { iconKey: svc.iconKey, iconSize: 22 }) %>
+                        </span>
+                        <%- include('./components/processing_badge', { processingMeta: modeMeta, isCompact: true }) %>
+                    </div>
+
+                    <div class="us-app-hub-cat"><%= svc.categoryName %></div>
+                    <h2><%= svc.name %></h2>
+                    <p class="us-app-hub-desc"><%= svc.description %></p>
+
+                    <dl class="us-app-hub-meta">
+                        <div>
+                            <dt>Mode</dt>
+                            <dd><code><%= svc.processingMode %></code></dd>
+                        </div>
+                        <div>
+                            <dt>Turnaround</dt>
+                            <dd><%= svc.estimatedProcessingTime %></dd>
+                        </div>
+                        <div>
+                            <dt>Sample Total</dt>
+                            <dd class="us-tabular">
+                                <% if (svc.processingMode === 'DISABLED') { %>
+                                    In-person only
+                                <% } else { %>
+                                    ₹<%= (Number(svc.pricing.governmentFee || 0) + Number(svc.pricing.assistanceFee || 0)).toFixed(2) %> (Illustrative)
+                                <% } %>
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="us-app-hub-actions">
+                        <a class="us-btn us-btn-primary" href="/preview/apply/<%= svc.slug %>/">
+                            Open Application Preview
+                        </a>
+                    </div>
+                </article>
+            <% }); %>
+        </div>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

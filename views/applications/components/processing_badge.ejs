@@ -1,0 +1,20 @@
+<%
+  const meta = typeof processingMeta !== 'undefined' && processingMeta ? processingMeta : {
+    code: 'MANUAL',
+    badgeLabel: 'Guided Desk Review',
+    customerTitle: 'Prepared & Verified by User Store',
+    customerDescription: 'Our service desk reviews your details and guides your application.',
+    tone: 'manual',
+  };
+  const compact = typeof isCompact !== 'undefined' && Boolean(isCompact);
+%>
+<div class="us-proc-badge us-proc-tone-<%= meta.tone %> <%= compact ? 'is-compact' : '' %>" data-processing-mode="<%= meta.code %>">
+    <div class="us-proc-badge-head">
+        <span class="us-proc-dot" aria-hidden="true"></span>
+        <span class="us-proc-label"><%= meta.badgeLabel %></span>
+    </div>
+    <% if (!compact) { %>
+        <strong class="us-proc-title"><%= meta.customerTitle %></strong>
+        <p class="us-proc-desc"><%= meta.customerDescription %></p>
+    <% } %>
+</div>

@@ -1,0 +1,393 @@
+<%- include('../partials/header', { title: `${service.name} (Preview) | User Store`, currentPath: '/preview/apply/', metaDescription: `Development preview of ${service.name} dynamic application form.` }) %>
+<link rel="stylesheet" href="/static/core/css/applications.css">
+
+<%
+  const step2Fields = (service.fields || []).filter((f) => f.step === 2);
+  const step3Fields = (service.fields || []).filter((f) => f.step === 3);
+  const isDisabledService = service.processingMode === 'DISABLED';
+  const appConfigJson = JSON.stringify({
+    slug: service.slug,
+    name: service.name,
+    processingMode: service.processingMode,
+    pricing: service.pricing,
+    preset: service.syntheticPreset || {},
+  }).replace(/</g, '\\u003c');
+%>
+
+<section class="us-app-preview-banner" role="region" aria-label="Development preview notice">
+    <div class="us-container us-app-preview-banner-inner">
+        <span class="us-app-dev-pill">DEVELOPMENT PREVIEW</span>
+        <p>
+            <strong>Synthetic data only:</strong> This Stage 16A/16C interface is an isolated frontend preview. Client-side validation is for UX demonstration only; no documents are transmitted, no sensitive details are stored in browser storage, no database writes occur, and no payments are processed.
+        </p>
+    </div>
+</section>
+
+<section class="us-page-header us-app-header">
+    <div class="us-container">
+        <div class="us-app-header-top">
+            <nav class="us-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="/preview/apply/">Stage 16A Preview</a>
+                <span aria-hidden="true">/</span>
+                <span><%= service.shortTitle %></span>
+            </nav>
+
+            <div class="us-app-switcher">
+                <label for="usAppPreviewSwitcher">Switch Preview Service:</label>
+                <select id="usAppPreviewSwitcher" class="us-app-switcher-select" aria-label="Switch synthetic service preview">
+                    <% (allPreviewServices || []).forEach(function(item) { %>
+                        <option value="/preview/apply/<%= item.slug %>/" <%= item.slug === service.slug ? 'selected' : '' %>>
+                            <%= item.shortTitle %> (<%= item.processingMode %>)
+                        </option>
+                    <% }); %>
+                </select>
+            </div>
+        </div>
+
+        <div class="us-app-title-lockup">
+            <span class="us-csc-hero-icon" aria-hidden="true">
+                <%- include('../services/_csc_icon', { iconKey: service.iconKey, iconSize: 28 }) %>
+            </span>
+            <div>
+                <div class="us-eyebrow"><%= service.categoryName %> · Synthetic Preview</div>
+                <h1 class="us-page-title"><%= service.name %></h1>
+                <p class="us-page-subtitle"><%= service.description %></p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="us-section us-app-workspace">
+    <div class="us-container">
+        <%- include('./components/progress_stepper') %>
+
+        <div class="us-app-toolbar">
+            <div class="us-app-toolbar-status" aria-live="polite">
+                <span class="us-app-draft-badge" id="usAppDraftStatus">Unsaved preview session</span>
+            </div>
+            <div class="us-app-toolbar-actions">
+                <% if (!isDisabledService) { %>
+                    <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usAppFillPresetBtn">
+                        Load Synthetic Sample
+                    </button>
+                    <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usAppSaveDraftBtn">
+                        Save Draft (Browser Preview)
+                    </button>
+                    <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usAppResetFormBtn">
+                        Reset
+                    </button>
+                <% } %>
+            </div>
+        </div>
+
+        <div class="us-app-layout">
+            <!-- Left Column: Multi-Step Application Form -->
+            <div class="us-app-main-col">
+                <form id="usApplicationForm" class="us-app-form-card" novalidate>
+                    <div id="usAppStepAlert" class="us-app-step-alert" role="alert" tabindex="-1" hidden>
+                        <strong>Please review the highlighted fields before continuing.</strong>
+                        <ul id="usAppStepAlertList"></ul>
+                    </div>
+
+                    <!-- STEP 1: Service Information -->
+                    <section class="us-app-step-panel is-active" data-step-panel="1" aria-labelledby="usStepHeading1">
+                        <div class="us-app-panel-head">
+                            <span class="us-eyebrow">Step 1 of 6</span>
+                            <h2 id="usStepHeading1">Service Information</h2>
+                            <p>Review how this service is handled, expected turnaround time, and preparation guidance before entering details.</p>
+                        </div>
+
+                        <%- include('./components/processing_badge', { processingMeta, isCompact: false }) %>
+
+                        <div class="us-app-overview-cards">
+                            <div class="us-app-mini-stat">
+                                <span>Estimated Processing Time</span>
+                                <strong><%= service.estimatedProcessingTime %></strong>
+                            </div>
+                            <div class="us-app-mini-stat">
+                                <span>Required Documents</span>
+                                <strong class="us-tabular"><%= (service.documents || []).length %> checklist items (preview)</strong>
+                            </div>
+                        </div>
+
+                        <% if (Array.isArray(service.eligibilityHighlights) && service.eligibilityHighlights.length > 0) { %>
+                            <div class="us-app-subblock">
+                                <h3>Eligibility &amp; Preparation Highlights</h3>
+                                <ul class="us-csc-bullet-list">
+                                    <% service.eligibilityHighlights.forEach(function(item) { %>
+                                        <li><%= item %></li>
+                                    <% }); %>
+                                </ul>
+                            </div>
+                        <% } %>
+
+                        <div class="us-app-subblock">
+                            <h3>Important Preview Notes</h3>
+                            <ul class="us-csc-bullet-list">
+                                <% (service.serviceNotes || []).forEach(function(note) { %>
+                                    <li><%= note %></li>
+                                <% }); %>
+                            </ul>
+                        </div>
+
+                        <% if (isDisabledService) { %>
+                            <div class="us-app-disabled-callout" role="status">
+                                <strong>Online Application Disabled</strong>
+                                <p>
+                                    This service uses the <code>DISABLED</code> processing state because mandatory biometric verification must take place in person at an authorized centre. Steps 2–6 are locked in this demonstration.
+                                </p>
+                            </div>
+                        <% } %>
+                    </section>
+
+                    <!-- STEP 2: Applicant Details -->
+                    <section class="us-app-step-panel" data-step-panel="2" aria-labelledby="usStepHeading2" hidden>
+                        <div class="us-app-panel-head">
+                            <span class="us-eyebrow">Step 2 of 6</span>
+                            <h2 id="usStepHeading2">Applicant Details</h2>
+                            <p>Required fields are marked with <span class="us-app-req-mark" aria-hidden="true">*</span>. Client-side checks assist your input experience; authoritative validation runs server-side in production.</p>
+                        </div>
+
+                        <div class="us-app-fields-grid">
+                            <% step2Fields.forEach(function(field) { %>
+                                <%- include('./components/form_field', { field }) %>
+                            <% }); %>
+                        </div>
+                    </section>
+
+                    <!-- STEP 3: Required Service Information -->
+                    <section class="us-app-step-panel" data-step-panel="3" aria-labelledby="usStepHeading3" hidden>
+                        <div class="us-app-panel-head">
+                            <span class="us-eyebrow">Step 3 of 6</span>
+                            <h2 id="usStepHeading3">Required Service Information</h2>
+                            <p>Fields dynamically appear or hide based on your selections and update document and illustrative fee previews automatically.</p>
+                        </div>
+
+                        <div class="us-app-fields-grid">
+                            <% step3Fields.forEach(function(field) { %>
+                                <%- include('./components/form_field', { field }) %>
+                            <% }); %>
+                        </div>
+                    </section>
+
+                    <!-- STEP 4: Document Requirements -->
+                    <section class="us-app-step-panel" data-step-panel="4" aria-labelledby="usStepHeading4" hidden>
+                        <div class="us-app-panel-head">
+                            <span class="us-eyebrow">Step 4 of 6</span>
+                            <h2 id="usStepHeading4">Document Requirements</h2>
+                            <p>Prepare and preview required files. Conditional documents respond automatically to choices made in Steps 2 and 3.</p>
+                        </div>
+
+                        <%- include('./components/document_upload', { documents: service.documents }) %>
+                    </section>
+
+                    <!-- STEP 5: Review Application -->
+                    <section class="us-app-step-panel" data-step-panel="5" aria-labelledby="usStepHeading5" hidden>
+                        <div class="us-app-panel-head">
+                            <span class="us-eyebrow">Step 5 of 6</span>
+                            <h2 id="usStepHeading5">Review Application</h2>
+                            <p>Verify all synthetic details, staged preview documents, consent declaration, and illustrative fee breakdown before proceeding.</p>
+                        </div>
+
+                        <%- include('./components/review_summary', { service, processingMeta }) %>
+                    </section>
+
+                    <!-- STEP 6: Payment Summary (Preview Only) -->
+                    <section class="us-app-step-panel" data-step-panel="6" aria-labelledby="usStepHeading6" hidden>
+                        <div class="us-app-panel-head">
+                            <span class="us-eyebrow">Step 6 of 6</span>
+                            <h2 id="usStepHeading6">Payment Summary (Checkout Preview)</h2>
+                            <p>Review your illustrative payable total and checkout summary prepared for future server-verified Razorpay integration.</p>
+                        </div>
+
+                        <div class="us-app-checkout-meta">
+                            <div>
+                                <span>Application Reference Preview</span>
+                                <strong class="us-tabular"><%= service.applicationReferencePreview %></strong>
+                            </div>
+                            <div>
+                                <span>Selected Service</span>
+                                <strong><%= service.name %></strong>
+                            </div>
+                            <div>
+                                <span>Application Status</span>
+                                <%- include('./components/status_indicator', {
+                                    statusMeta: {
+                                        code: 'PAYMENT_PENDING',
+                                        label: 'Payment Pending',
+                                        tone: 'warning',
+                                        stageGroup: 'Pre-Submission',
+                                        customerSummary: '',
+                                        adminNote: ''
+                                    },
+                                    detailed: false
+                                }) %>
+                            </div>
+                        </div>
+
+                        <%- include('./components/pricing_summary', { pricing: service.pricing, pricingScope: 'payment' }) %>
+
+                        <div class="us-app-checkout-panels">
+                            <div class="us-app-checkout-card">
+                                <h3>Payment Instructions</h3>
+                                <ul>
+                                    <li>Confirm all applicant details and document requirements before initiating checkout.</li>
+                                    <li>When live checkout is enabled in a later stage, payment will open through an official server-created Razorpay order.</li>
+                                    <li>Do not enter card numbers, UPI PINs, or banking credentials in this frontend preview.</li>
+                                </ul>
+                            </div>
+
+                            <div class="us-app-checkout-card">
+                                <h3>Refund Policy Placeholder</h3>
+                                <p>
+                                    Placeholder policy: Store assistance charges and statutory portal fees are governed by User Store's published refund policy once official portal filing starts. Unsubmitted or expired quotations are recalculated prior to payment capture.
+                                </p>
+                            </div>
+
+                            <div class="us-app-checkout-card is-wide">
+                                <h3>Secure Payment Information</h3>
+                                <p>
+                                    In production, the payable total is locked from a server-issued price snapshot in PostgreSQL and verified via cryptographic Razorpay order &amp; signature verification. No payment credentials are collected on User Store servers or in this preview.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="us-app-payment-preview-box">
+                            <div class="us-app-checkout-actions">
+                                <button type="button" class="us-btn us-btn-secondary" id="usAppPaymentBackBtn">
+                                    ← Back to Application
+                                </button>
+                                <button type="button"
+                                        class="us-btn us-btn-primary us-app-payment-disabled-btn"
+                                        disabled
+                                        aria-disabled="true"
+                                        title="Razorpay payment integration is excluded from Stage 16C">
+                                    Proceed to Secure Payment — Preview Disabled
+                                </button>
+                            </div>
+                            <p class="us-app-payment-caption">
+                                Development preview control: Razorpay is not configured in Stage 16C. No real order or transaction is created.
+                            </p>
+                        </div>
+                    </section>
+
+                    <!-- Step Footer Navigation -->
+                    <div class="us-app-form-nav">
+                        <button type="button" class="us-btn us-btn-secondary" id="usAppPrevBtn" hidden>
+                            ← Previous
+                        </button>
+                        <div class="us-app-nav-spacer"></div>
+                        <% if (isDisabledService) { %>
+                            <a class="us-btn us-btn-secondary" href="/preview/apply/">
+                                Choose Another Service Preview
+                            </a>
+                        <% } else { %>
+                            <button type="button" class="us-btn us-btn-primary" id="usAppNextBtn">
+                                Continue →
+                            </button>
+                        <% } %>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Column: Sticky Application Summary Card -->
+            <aside class="us-app-sidebar-col" aria-label="Application summary sidebar">
+                <div class="us-app-summary-card">
+                    <div class="us-app-summary-head">
+                        <span class="us-eyebrow">Application Summary</span>
+                        <h3><%= service.shortTitle %></h3>
+                        <%- include('./components/processing_badge', { processingMeta, isCompact: true }) %>
+                    </div>
+
+                    <div class="us-app-summary-facts">
+                        <div>
+                            <span>Estimated Processing</span>
+                            <strong><%= service.estimatedProcessingTime %></strong>
+                        </div>
+                        <div>
+                            <span>Active Step</span>
+                            <strong id="usAppSidebarStepLabel" class="us-tabular">Step 1 of 6 · Service information</strong>
+                        </div>
+                        <div>
+                            <span>Documents Staged</span>
+                            <strong id="usAppSidebarDocsCount" class="us-tabular">0 staged (preview)</strong>
+                        </div>
+                    </div>
+
+                    <%- include('./components/pricing_summary', { pricing: service.pricing, pricingScope: 'sidebar' }) %>
+
+                    <div class="us-app-support-box">
+                        <h4>Help &amp; Support</h4>
+                        <p>Questions about documents or charges? Contact User Store desk directly.</p>
+                        <div class="us-app-support-links">
+                            <a class="us-btn us-btn-whatsapp us-btn-sm"
+                               href="<%= whatsappInquiryUrl(service.supportWhatsappMessage) %>"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                WhatsApp Assistance
+                            </a>
+                            <a class="us-btn us-btn-secondary us-btn-sm" href="<%= site.phoneHref %>">
+                                Call <%= service.supportPhone %>
+                            </a>
+                            <a class="us-text-link" href="/contact/">
+                                <span>Visit Contact &amp; Enquiry Page</span>
+                                <span class="us-link-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<!-- Customer Document Preview Modal (Synthetic Metadata Only) -->
+<div class="us-app-modal-backdrop" id="usAppDocPreviewModal" role="dialog" aria-modal="true" aria-labelledby="usAppDocPreviewTitle" hidden>
+    <div class="us-app-modal">
+        <div class="us-app-modal-head">
+            <div>
+                <span class="us-eyebrow">Synthetic Document Preview</span>
+                <h3 id="usAppDocPreviewTitle">Document Preview</h3>
+            </div>
+            <button type="button" class="us-app-edit-btn" id="usAppDocPreviewCloseBtn" aria-label="Close document preview">Close</button>
+        </div>
+        <div class="us-app-modal-body">
+            <div class="us-doc-preview-sheet">
+                <div class="us-doc-preview-watermark">SYNTHETIC PREVIEW ONLY · ZERO SERVER UPLOAD</div>
+                <dl class="us-app-review-grid">
+                    <div>
+                        <dt>Document Requirement</dt>
+                        <dd id="usDocModalReqTitle">—</dd>
+                    </div>
+                    <div>
+                        <dt>Verification Status</dt>
+                        <dd id="usDocModalStatus">—</dd>
+                    </div>
+                    <div>
+                        <dt>File Name</dt>
+                        <dd id="usDocModalFileName">—</dd>
+                    </div>
+                    <div>
+                        <dt>File Size &amp; Format</dt>
+                        <dd id="usDocModalFileSize">—</dd>
+                    </div>
+                </dl>
+                <p class="us-doc-preview-summary" id="usDocModalSummary"></p>
+                <p class="us-doc-preview-security-note">
+                    Preview mode keeps selected files strictly in browser memory. Actual encrypted storage, RBAC access control, and malware scanning run in Stage 16F.
+                </p>
+            </div>
+        </div>
+        <div class="us-app-modal-foot">
+            <button type="button" class="us-btn us-btn-secondary us-btn-sm" id="usDocModalReplaceBtn">Replace File</button>
+            <button type="button" class="us-btn us-btn-primary us-btn-sm" id="usDocModalDoneBtn">Done</button>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="usApplicationPreviewConfig"><%- appConfigJson %></script>
+<script src="/static/core/js/application-form.js" defer></script>
+
+<%- include('../partials/footer') %>

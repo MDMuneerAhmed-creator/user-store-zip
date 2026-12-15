@@ -1,6 +1,47 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Verify administrator | User Store</title><link rel="stylesheet" href="/static/core/css/admin.css"></head>
-<body class="admin-body"><main class="admin-card" aria-labelledby="mfa-title"><img class="admin-logo" src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="64" height="64"><p class="admin-eyebrow">Second step</p><h1 id="mfa-title">Verify it’s you</h1><p class="admin-muted">Enter a current authenticator code or an unused recovery code.</p>
-<% if (error) { %><div class="admin-alert" role="alert"><%= error %></div><% } %><% if (unavailable) { %><div class="admin-alert" role="status">Verification is temporarily unavailable.</div><% } %>
-<form method="post" action="/admin/mfa/verify/" autocomplete="off"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><label for="code">Authenticator or recovery code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="64" required autofocus><button class="admin-primary" type="submit">Verify and Continue</button></form>
-<p class="admin-footnote">If you have lost access, follow the documented controlled recovery procedure.</p></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F4ED">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Verify administrator | User Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/core/css/admin.css">
+</head>
+<body class="admin-body admin-auth-page">
+  <div class="admin-auth-shell">
+    <main class="admin-card" aria-labelledby="mfa-title">
+      <div class="admin-brand-lockup">
+        <img class="admin-logo" src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="60" height="60">
+        <span class="admin-brand-wordmark">User Store<span class="admin-brand-dot" aria-hidden="true">.</span></span>
+      </div>
+      <p class="admin-eyebrow">Second step · MFA &amp; recovery verification</p>
+      <h1 id="mfa-title">Verify it’s you</h1>
+      <p class="admin-muted">Enter a current authenticator code or an unused recovery code.</p>
+      <% if (error) { %><div class="admin-alert" role="alert"><%= error %></div><% } %>
+      <% if (unavailable) { %>
+        <div class="admin-alert admin-unavailable" role="status">
+          <strong>Verification unavailable</strong>
+          <span>Verification is temporarily unavailable.</span>
+        </div>
+      <% } %>
+      <form method="post" action="/admin/mfa/verify/" autocomplete="off">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <div class="admin-field-group">
+          <label for="code">Authenticator or recovery code</label>
+          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="64" required autofocus>
+        </div>
+        <button class="admin-primary" type="submit">Verify and Continue</button>
+      </form>
+      <p class="admin-access-notice">Administrator-only access. If you have lost access, follow the documented controlled recovery procedure.</p>
+    </main>
+    <nav class="admin-back-nav" aria-label="Return to storefront">
+      <a class="admin-back-link" href="/"><span aria-hidden="true">←</span> Back to User Store</a>
+    </nav>
+  </div>
+  <script src="/static/core/js/admin-auth.js" defer></script>
+</body>
+</html>

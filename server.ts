@@ -122,6 +122,7 @@ import { enforceRouteAccess } from "./src/auth/routeAccessPolicy.js";
 import { createCustomerAccountSecurityRouter } from "./src/auth/customerAccountSecurityRoutes.js";
 import { createAdminSessionRouter } from "./src/auth/adminSessionRoutes.js";
 import { startAuthenticationMaintenanceScheduler } from "./src/auth/authMaintenance.js";
+import { createApplicationPreviewRouter } from "./src/preview/applicationPreviewRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -247,6 +248,12 @@ if (getDataSourceMode() === "postgres") {
   }));
   app.use(createAdminAuthenticationRouter({ sessions: authenticationSessions }));
   app.use(createAdminSessionRouter(authenticationSessions));
+} else if (
+  getDataSourceMode() === "static" &&
+  ["development", "test"].includes(process.env.NODE_ENV || "") &&
+  process.env.USER_STORE_ENABLE_PREVIEW === "1"
+) {
+  app.use(createApplicationPreviewRouter());
 }
 
 app.locals.site = siteConfig;

@@ -1,0 +1,89 @@
+<%
+  const p = typeof pricing !== 'undefined' && pricing ? pricing : {
+    governmentFee: 0,
+    governmentFeePaise: 0,
+    governmentFeeNote: '',
+    assistanceFee: 0,
+    assistanceFeePaise: 0,
+    taxPaise: 0,
+    taxLabel: 'Applicable Taxes (When Configured)',
+    taxNote: 'No statutory tax rate invented in preview mode.',
+    optionalCharges: [],
+    discounts: [],
+    disclaimer: 'Illustrative preview pricing only.'
+  };
+  const scopeId = typeof pricingScope !== 'undefined' ? pricingScope : 'sidebar';
+  const govPaise = Number.isFinite(Number(p.governmentFeePaise))
+    ? Math.round(Number(p.governmentFeePaise))
+    : Math.round(Number(p.governmentFee || 0) * 100);
+  const assistPaise = Number.isFinite(Number(p.assistanceFeePaise))
+    ? Math.round(Number(p.assistanceFeePaise))
+    : Math.round(Number(p.assistanceFee || 0) * 100);
+  const taxPaise = Number.isFinite(Number(p.taxPaise)) ? Math.round(Number(p.taxPaise)) : 0;
+  const baseTotalPaise = Math.max(0, govPaise + assistPaise + taxPaise);
+  const fmtPaise = (paise) => {
+    const safe = Math.max(0, Math.round(Number(paise) || 0));
+    const rupees = Math.floor(safe / 100);
+    const rem = safe % 100;
+    return `₹${rupees}.${String(rem).padStart(2, '0')}`;
+  };
+%>
+<div class="us-app-pricing-card" data-pricing-summary="<%= scopeId %>">
+    <div class="us-app-pricing-head">
+        <h3>Illustrative Pricing Breakdown</h3>
+        <span class="us-app-preview-tag">Illustrative Preview</span>
+    </div>
+
+    <dl class="us-app-pricing-rows">
+        <div class="us-app-pricing-row">
+            <dt>
+                <span>Government / Portal Fee</span>
+                <% if (p.governmentFeeNote) { %>
+                    <small><%= p.governmentFeeNote %></small>
+                <% } %>
+            </dt>
+            <dd class="us-tabular" data-pricing-gov><%= fmtPaise(govPaise) %></dd>
+        </div>
+
+        <div class="us-app-pricing-row">
+            <dt>
+                <span>User Store Assistance Fee</span>
+                <small>Form preparation &amp; checklist guidance</small>
+            </dt>
+            <dd class="us-tabular" data-pricing-assist><%= fmtPaise(assistPaise) %></dd>
+        </div>
+
+        <div class="us-app-pricing-row" data-pricing-optional-row hidden>
+            <dt>
+                <span>Optional Additional Services</span>
+                <small data-pricing-optional-labels>Selected add-ons</small>
+            </dt>
+            <dd class="us-tabular" data-pricing-optional>₹0.00</dd>
+        </div>
+
+        <div class="us-app-pricing-row is-discount" data-pricing-discount-row hidden>
+            <dt>
+                <span>Discounts</span>
+                <small data-pricing-discount-labels>Illustrative concession</small>
+            </dt>
+            <dd class="us-tabular" data-pricing-discount>-₹0.00</dd>
+        </div>
+
+        <div class="us-app-pricing-row" data-pricing-tax-row <%= taxPaise > 0 ? '' : 'hidden' %>>
+            <dt>
+                <span><%= p.taxLabel || 'Applicable Taxes (When Configured)' %></span>
+                <small><%= p.taxNote || 'Shown only when tax is configured in production.' %></small>
+            </dt>
+            <dd class="us-tabular" data-pricing-tax><%= fmtPaise(taxPaise) %></dd>
+        </div>
+
+        <div class="us-app-pricing-total">
+            <dt>Total Payable (Illustrative)</dt>
+            <dd class="us-tabular" data-pricing-total><%= fmtPaise(baseTotalPaise) %></dd>
+        </div>
+    </dl>
+
+    <p class="us-app-pricing-disclaimer">
+        <%= p.disclaimer %>
+    </p>
+</div>

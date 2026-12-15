@@ -1,6 +1,66 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Administrator Portal | User Store</title><link rel="stylesheet" href="/static/core/css/admin.css"></head>
-<body class="admin-body admin-dashboard"><header class="admin-topbar"><a href="/admin/" class="admin-brand"><img src="/static/core/images/user-store-logo.jpeg" alt="" width="42" height="42"><span>User Store <small>Administrator Portal</small></span></a><form method="post" action="/admin/logout/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="admin-secondary" type="submit">Sign out</button></form></header>
-<main class="admin-content"><p class="admin-eyebrow">Secure workspace</p><h1>Welcome, <%= admin.fullName %></h1><p class="admin-muted">Your role is <strong><%= admin.roles[0] %></strong>. This account is protected by verified multi-factor authentication.</p>
-<section class="admin-security" aria-labelledby="security-heading"><h2 id="security-heading">Account security</h2><dl><div><dt>Role</dt><dd><%= admin.roles[0] %></dd></div><div><dt>MFA</dt><dd>Enabled · verified for this session</dd></div><div><dt>Session assurance</dt><dd>Level <%= admin.assuranceLevel %></dd></div><div><dt>Session expires</dt><dd><time><%= new Date(expiresAt).toLocaleString() %></time></dd></div></dl><div class="admin-security-actions"><a class="admin-secondary" href="/admin/sessions/">Manage administrator sessions</a><form method="post" action="/admin/mfa/enroll/start/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="admin-secondary" type="submit">Reconfigure authenticator</button></form><form method="post" action="/admin/mfa/recovery-codes/regenerate/"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="admin-secondary" type="submit">Regenerate recovery codes</button></form></div></section>
-<section aria-labelledby="modules-heading"><h2 id="modules-heading">Management modules</h2><p class="admin-muted">These areas are planned. No operational actions or business statistics are enabled here.</p><div class="admin-modules"><% const modules = ["Customer management", "Service applications", "Service catalogue", "Service pricing", "Product management", "Inventory", "Payments and refunds", "Application notifications", "Reports", "Audit logs", "API integrations", "Business settings"]; modules.forEach((name) => { %><article class="admin-module"><h3><%= name %></h3><p>Planned for a later phase.</p></article><% }); %></div></section></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F4ED">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Administrator Portal | User Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/core/css/admin.css">
+</head>
+<body class="admin-body admin-dashboard">
+  <header class="admin-topbar">
+    <a href="/admin/" class="admin-brand">
+      <img src="/static/core/images/user-store-logo.jpeg" alt="User Store logo" width="42" height="42">
+      <span>User Store<span class="admin-brand-dot" aria-hidden="true">.</span> <small>Administrator Portal</small></span>
+    </a>
+    <div class="admin-topbar-actions">
+      <a class="admin-back-link" href="/"><span aria-hidden="true">←</span> Back to User Store</a>
+      <form method="post" action="/admin/logout/">
+        <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+        <button class="admin-secondary" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+  <main class="admin-content">
+    <p class="admin-eyebrow">Secure workspace</p>
+    <h1>Welcome, <%= admin.fullName %></h1>
+    <p class="admin-muted">Your role is <strong><%= admin.roles[0] %></strong>. This account is protected by verified multi-factor authentication.</p>
+    <section class="admin-security" aria-labelledby="security-heading">
+      <h2 id="security-heading">Account security</h2>
+      <dl>
+        <div><dt>Role</dt><dd><%= admin.roles[0] %></dd></div>
+        <div><dt>MFA</dt><dd>Enabled · verified for this session</dd></div>
+        <div><dt>Session assurance</dt><dd>Level <%= admin.assuranceLevel %></dd></div>
+        <div><dt>Session expires</dt><dd><time><%= new Date(expiresAt).toLocaleString() %></time></dd></div>
+      </dl>
+      <div class="admin-security-actions">
+        <a class="admin-secondary" href="/admin/sessions/">Manage administrator sessions</a>
+        <form method="post" action="/admin/mfa/enroll/start/">
+          <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+          <button class="admin-secondary" type="submit">Reconfigure authenticator</button>
+        </form>
+        <form method="post" action="/admin/mfa/recovery-codes/regenerate/">
+          <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+          <button class="admin-secondary" type="submit">Regenerate recovery codes</button>
+        </form>
+      </div>
+    </section>
+    <section aria-labelledby="modules-heading">
+      <h2 id="modules-heading">Management modules</h2>
+      <p class="admin-muted">These areas are planned. No operational actions or business statistics are enabled here.</p>
+      <div class="admin-modules">
+        <% const modules = ["Customer management", "Service applications", "Service catalogue", "Service pricing", "Product management", "Inventory", "Payments and refunds", "Application notifications", "Reports", "Audit logs", "API integrations", "Business settings"]; modules.forEach((name) => { %>
+          <article class="admin-module">
+            <h3><%= name %></h3>
+            <p>Planned for a later phase.</p>
+          </article>
+        <% }); %>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

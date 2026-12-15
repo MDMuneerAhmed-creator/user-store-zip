@@ -1,0 +1,32 @@
+<%
+  const stepsList = [
+    { num: 1, key: 'service-info', label: 'Service information' },
+    { num: 2, key: 'applicant-details', label: 'Applicant details' },
+    { num: 3, key: 'service-fields', label: 'Required service information' },
+    { num: 4, key: 'documents', label: 'Document requirements' },
+    { num: 5, key: 'review', label: 'Review application' },
+    { num: 6, key: 'payment', label: 'Payment summary' },
+  ];
+%>
+<nav class="us-app-stepper" aria-label="Application steps">
+    <ol class="us-app-stepper-list" id="usAppStepperList">
+        <% stepsList.forEach(function(step) { %>
+            <li class="us-app-step-item <%= step.num === 1 ? 'is-active' : '' %>"
+                data-step-indicator="<%= step.num %>">
+                <button type="button"
+                        class="us-app-step-btn"
+                        data-step-jump="<%= step.num %>"
+                        aria-current="<%= step.num === 1 ? 'step' : 'false' %>">
+                    <span class="us-app-step-num us-tabular" aria-hidden="true"><%= step.num %></span>
+                    <span class="us-app-step-text">
+                        <span class="us-app-step-kicker">Step <%= step.num %></span>
+                        <span class="us-app-step-label"><%= step.label %></span>
+                    </span>
+                </button>
+            </li>
+        <% }); %>
+    </ol>
+    <div class="us-app-progress-track" aria-hidden="true">
+        <div class="us-app-progress-fill" id="usAppProgressFill" style="width: 16.6667%;"></div>
+    </div>
+</nav>
